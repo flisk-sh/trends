@@ -1,5 +1,8 @@
 // Where one can go from a point of the map. Pure. A thing always leads on to its neighbours, so the way never ends (docs/adr/0003).
-import type { MapFile, Node, Series, Week } from '../scripts/map.ts';
+import { isThing, type MapFile, type Node, type Series, type Week } from '../scripts/map.ts';
+import type { StarsFile } from '../scripts/stars.ts';
+
+export { isThing };
 
 export interface Graph { made: string; nodes: Record<string, Node>; near: Map<string, string[]> }
 
@@ -10,8 +13,7 @@ export function graphOf({ made, nodes, links }: MapFile): Graph {
 }
 
 export const addressOf = (id: string) => (id === 'home' ? '/' : `/on/${id}`);
-export const isThing = (id: string) => /^(game|film|tool)-/.test(id);
-const isPart = (id: string) => /^(play|watch|build)-/.test(id);
+const isPart = (id: string) => /^(play|watch|build|learn)-/.test(id);
 /** 0 the middle, 1 Play, 2 Puzzle, 3 Merge, 4 a game or a subject. */
 export const depthOf = (id: string) => (id === 'home' ? 0 : isThing(id) || /^(about|how|made)-/.test(id) ? 4 : Math.min(3, id.split('-').length));
 
@@ -57,7 +59,7 @@ export function stepTo(way: string[], to: string): string[] {
   return at >= 0 ? way.slice(0, at + 1) : [...way, to].slice(-30);
 }
 
-const SITE_WORD: Partial<Record<Node['w'], string>> = { play: 'Games', watch: 'Films', build: 'Tools' };
+const SITE_WORD: Partial<Record<Node['w'], string>> = { play: 'Games', watch: 'Films', build: 'Tools', learn: 'Courses' };
 /** Next to a subject, "Food" of the films says that it is of the films. */
 export const labelNear = (nodes: Graph['nodes'], id: string, middle: string) => {
   const n = nodes[id];
@@ -77,6 +79,9 @@ export function linesOf(step: Step, ids: string[], series: Series, weeks: Week[]
   const end = Date.parse(isHour ? `${made.slice(0, 13)}:00:00Z` : `${made.slice(0, 10)}T00:00:00Z`);
   return Array.from({ length: isHour ? 48 : 30 }, (_, i) => new Date(end - ((isHour ? 47 : 29) - i) * size).toISOString().slice(0, cut)).map((at) => pick(isHour ? `${at.slice(5, 10)} ${at.slice(11)}:00` : at.slice(5), by.get(at)));
 }
+
+/** The rows of a chart of stars. */
+export const starLines = (stars: StarsFile, ids: string[], days: number): Line[] => stars.days.map((d, i) => ({ at: d.slice(5), ...Object.fromEntries(ids.map((id) => [id, stars.kinds[id]?.[i] ?? 0])) })).slice(-days);
 
 /** What is close to a topic: other topics, never single things. `top` by people and then by things, `rising` by what was gained in a week. */
 export function related(graph: Graph, id: string, weeks: Week[]): { top: string[]; rising: Change[] } {

@@ -9,3 +9,8 @@
 # Not kept without asking: during a deploy a new file can answer with index.html for a moment, and a browser would keep that.
 /assets/*
   Cache-Control: public, max-age=0, must-revalidate
+
+# A table to download, not a page.
+/data/*.csv
+  Content-Type: text/csv; charset=utf-8
+  Content-Disposition: attachment

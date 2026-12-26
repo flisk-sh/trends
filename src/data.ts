@@ -1,9 +1,10 @@
 // The files that a deploy makes a few times a day (scripts/collect.ts). Read once, then shared by all screens.
 import { useSyncExternalStore } from 'react';
 import type { MapFile, Series, Week } from '../scripts/map.ts';
+import { NO_STARS, type StarsFile } from '../scripts/stars.ts';
 import { graphOf, type Graph } from './way.ts';
 
-export interface Data { graph?: Graph; weeks?: Week[]; series?: Series; countedAt?: string; error?: string }
+export interface Data { graph?: Graph; weeks?: Week[]; series?: Series; stars?: StarsFile; countedAt?: string; error?: string }
 let data: Data = {};
 let isAsked = false;
 const listeners = new Set<() => void>();
@@ -20,8 +21,8 @@ export async function load() {
   isAsked = true;
   set({});
   try {
-    const [map, weeks, people, series] = await Promise.all([read<MapFile>('map'), read<Week[]>('history').catch(() => []), read<{ at?: string }>('people').catch(() => ({ at: undefined })), read<Series>('series').catch(() => ({ hour: [], day: [] }))]);
-    set({ graph: graphOf(map), weeks, series, countedAt: people.at });
+    const [map, weeks, people, series, stars] = await Promise.all([read<MapFile>('map'), read<Week[]>('history').catch(() => []), read<{ at?: string }>('people').catch(() => ({ at: undefined })), read<Series>('series').catch(() => ({ hour: [], day: [] })), read<StarsFile>('stars').catch(() => NO_STARS)]);
+    set({ graph: graphOf(map), weeks, series, stars, countedAt: people.at });
   } catch (e) { set({ error: e instanceof Error ? e.message : 'The map could not be read.' }); }
 }
 

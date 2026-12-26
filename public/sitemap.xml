@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://trends.flisk.si/</loc></url>
+  <url><loc>https://trends.flisk.si/race</loc></url>
+  <url><loc>https://trends.flisk.si/now</loc></url>
+  <url><loc>https://trends.flisk.si/new</loc></url>
   <url><loc>https://trends.flisk.si/time</loc></url>
   <url><loc>https://trends.flisk.si/how</loc></url>
 </urlset>
