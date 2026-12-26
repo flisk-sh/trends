@@ -37,7 +37,7 @@ export function useData(): Data {
 const lines = new Map<string, Promise<LinesFile | null>>();
 /** The lines of the products of these wide kinds. They are read when a page needs them, and once. */
 export function useLines(kinds: (string | undefined)[]): { files: Record<string, LinesFile>; isLoading: boolean } {
-  const key = [...new Set(kinds.filter((k) => k !== undefined))].sort().join(' ');
+  const key = [...new Set(kinds.filter((k) => k !== undefined))].sort((a, b) => (a < b ? -1 : 1)).join(' ');
   const [got, setGot] = useState<{ key: string; files: Record<string, LinesFile> }>({ key: '', files: {} });
   useEffect(() => {
     let isOn = true;
