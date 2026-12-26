@@ -1,6 +1,6 @@
 // From our catalogues and the public list of Analytics to the files that the page reads. Pure: no network, and the clock is given.
 import { codeOf } from './code.ts';
-import { check } from './safety.ts';
+import { check, mayShowRepo } from './safety.ts';
 import { slug, toolId, type Shelf } from './shelves.ts';
 import { FILM, HOLD_BACK, SUBJECTS, TOOL } from './subjects.ts';
 
@@ -9,8 +9,8 @@ export const MIN_PEOPLE = 5;
 export const KEEP_DAYS = 90;
 
 export type World = 'home' | 'play' | 'watch' | 'build' | 'learn' | 'both' | 'wait';
-/** t: label, w: world, a: address of the thing itself, d: a sentence about it, n: things behind it, p: people in 7 days (from 5 on), s: the day it came */
-export interface Node { t: string; w: World; a?: string; d?: string; n?: number; p?: number; s?: string }
+/** t: label, w: world, a: address of the thing itself, d: a sentence about it, n: things behind it, p: people in 7 days (from 5 on), s: the day it came, g: its GitHub stars */
+export interface Node { t: string; w: World; a?: string; d?: string; n?: number; p?: number; s?: string; g?: number }
 export interface MapFile { made: string; nodes: Record<string, Node>; links: [string, string][] }
 
 export interface Kinds { label: string; kinds: Record<string, string> }
@@ -31,6 +31,8 @@ export interface Week { day: string; people: Record<string, number> }
 const GAMES = 'games.flisk.si', VIDEOS = 'videos.flisk.si', RANKER = 'ranker.flisk.si';
 /** The sites that Analytics counts, and the point of the map for the whole site. */
 const WHOLE: Record<string, string> = { [GAMES]: 'play', [VIDEOS]: 'watch', [RANKER]: 'build', 'tools.flisk.si': 'build', 'cmd.flisk.si': 'build', 'learn.flisk.si': 'learn' };
+/** The products without a kind. */
+export const MORE = 'build-more';
 const WORLDS = new Set(Object.values(WHOLE));
 
 /** Only numbers from 5 on and only our own sites, even if the other side let more through. */
@@ -140,19 +142,22 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; s
   for (const t of src.tools) {
     const [owner, name] = t.repo.split('/');
     if (!owner || !name || owner === 'site') { leave('tools that are websites'); continue; }
-    const [wide, narrow] = t.kind ? src.toolLabel(t.kind).split(': ') : [];
-    if (!t.kind || !wide || !narrow) { leave('tools without a kind'); continue; }
-    if (!check(`${owner} ${name}`.replace(/[-_.]+/g, ' ')).ok) { leave('tools with a name that may not be shown'); continue; }
+    if (!mayShowRepo(t.repo)) { leave('tools with a name that may not be shown'); continue; }
     const id = add(toolId(t.repo), { t: name, w: 'build', a: `https://ranker.flisk.si/${t.repo}`, d: `By ${owner}, on GitHub.` });
-    const a = add(`build-${t.kind.split('/')[0]}`, { t: wide, w: 'build' }), b = add(`build-${t.kind.replace('/', '-')}`, { t: narrow, w: 'build' });
-    link('build', a); link(a, b); link(b, id);
-    const x = subject(TOOL[t.kind] ?? '');
+    // A product that does not say what it is stays findable, with the others like it (docs/adr/0006).
+    const [wide, narrow] = t.kind ? src.toolLabel(t.kind).split(': ') : [], isKnown = Boolean(t.kind && wide && narrow);
+    const a = isKnown ? add(`build-${t.kind?.split('/')[0]}`, { t: wide ?? '', w: 'build' }) : add(MORE, { t: 'More tools', w: 'build', d: 'Products that do not say what kind they are.' });
+    const b = isKnown ? add(`build-${t.kind?.replace('/', '-')}`, { t: narrow ?? '', w: 'build' }) : a;
+    link('build', a); if (a !== b) link(a, b); link(b, id);
+    const x = isKnown ? subject(TOOL[t.kind ?? ''] ?? '') : null;
     if (x) link(x, b);
     // A product can belong to one person, so its number goes to its kind and never next to its name (docs/adr/0004).
     const labels = ['build', a, b, ...(x ? [x] : [])], key = `${RANKER} ${codeOf(RANKER, t.repo)}`;
     put(id, labels, seen.get(key));
     follow(key, labels);
   }
+
+  for (const i of (src.shelves ?? []).flatMap((s) => s.items)) if (i.also && nodes[i.id] && nodes[i.also]) { link(i.also, i.id); put(i.id, [i.also]); }
 
   for (const [id, set] of things) { const n = nodes[id]; if (n) n.n = set.size; }
   for (const [id, n] of people) { const node = nodes[id]; if (node && n >= MIN_PEOPLE) node.p = n; }
@@ -172,7 +177,7 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; s
   return { series: { hour: seriesOf(feed.byHour), day: seriesOf(feed.byDay) }, map: { made: now.toISOString(), nodes, links: [...links.values()] }, left };
 }
 
-export const isThing = (id: string) => /^(game|film|tool|skill|site|versus|course|path)-/.test(id);
+export const isThing = (id: string) => /^(game|film|tool|skill|site|versus|course|path|voto)-/.test(id);
 
 /** One line of history: the people of each label on one day. Things by name are not kept, only labels. */
 export function weekOf(map: MapFile): Week {

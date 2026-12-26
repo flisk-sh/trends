@@ -5,9 +5,9 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compareShelf, learnShelf, toolShelves, websiteShelf, type Lesson, type Listing, type Site, type Tab } from './shelves.ts';
+import { compareShelf, learnShelf, onlyNames, ownShelf, readLaunches, toolId, toolShelves, votoShelf, websiteShelf, type App, type Listed, type Lesson, type Server, type Listing, type Site, type Tab } from './shelves.ts';
 import { tables } from '../src/rise.ts';
-import { readStars } from './stars.ts';
+import { readLines, readStars } from './stars.ts';
 import { buildMap, readFeed, remember, weekOf, type Film, type Game, type GameKinds, type Tool } from './map.ts';
 
 const RAW = 'https://raw.githubusercontent.com/flisk-sh';
@@ -29,8 +29,8 @@ async function modules<T>(repo: string, files: [string, ...string[]]): Promise<T
   const dir = mkdtempSync(join(tmpdir(), 'trends-'));
   try {
     writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
-    await Promise.all(files.map(async (f) => writeFileSync(join(dir, f), await (await get(`${from(repo)}/src/${f}`)).text())));
-    return await import(join(dir, files[0])) as T;
+    await Promise.all(files.map(async (f) => writeFileSync(join(dir, f.split('/').at(-1) ?? f), await (await get(`${from(repo)}/src/${f}`)).text())));
+    return await import(join(dir, files[0].split('/').at(-1) ?? '')) as T;
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -38,7 +38,22 @@ interface Pick { id: string; src: string; title: string; channel: string; durati
 interface Collected extends Pick { host: string; text?: string }
 interface Subjects { subjectsOf(v: { title: string; text?: string; topics: string; own?: boolean }): string[]; subjectLabel(id: string): string }
 
-const [games, gameKinds, picks, subjects, collected, tools, kinds, listings, tabs, names, lessons, ai, sites, rising, risingBefore, feed, before, history] = await Promise.all([
+/** Our MCP servers that are not in the catalogue of Flisk Tools. */
+const SERVERS = ['eol-check', 'link-preview', 'mail-score', 'pin-check', 'real-package'];
+
+/** The public board of Voto for the last days: what launched, never how it does. A day without a board answers 404. */
+const today = new Date().toISOString().slice(0, 10);
+const boardOf = async (day: string) => ({ day, board: await maybe(`https://voto.flisk.si/api/v1/days/${day}/board`) });
+const lastDays = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.parse(today) - i * 864e5).toISOString().slice(0, 10));
+
+const [launchesBefore, boards, voto, servers, apps, lines, linesBefore, games, gameKinds, picks, subjects, collected, tools, kinds, listings, tabs, names, lessons, ai, sites, rising, risingBefore, feed, before, history] = await Promise.all([
+  maybe(`${LIVE}/data/launches.json`),
+  Promise.all(lastDays(7).map(boardOf)),
+  modules<{ CATALOG: Listed[] }>('voto', ['data/catalog.ts']),
+  Promise.all(SERVERS.map((s) => json<Server>(`${RAW}/${s}/main/server.json`))),
+  json<App[]>(`${from('flisk-tools')}/catalog/flisk.json`),
+  maybe(process.env.TRENDS_LINES ?? 'https://ranker.flisk.si/api/v1/trends/products'),
+  maybe(`${LIVE}/data/lines-raw.json`),
   json<Game[]>(`${from('games')}/public/catalog.json`),
   json<GameKinds>(`${from('games')}/public/kinds.json`),
   modules<{ PICKS: Pick[] }>('videos', ['picks.js']),
@@ -68,16 +83,24 @@ const films = [
   ...collected.videos.map((v) => film(v, `https://videos.flisk.si/watch/${v.src}/${v.src === 'peertube' ? `${v.host}/` : ''}${v.id}`, false, v.text)),
 ];
 
+const launches = readLaunches(launchesBefore, boards, today);
+const own = ownShelf(apps, servers);
+const known = onlyNames([...own.items.map((i): [string, string] => [i.title, i.id]), ...tools.filter((t) => !t.repo.startsWith('site/')).map((t): [string, string] => [t.repo.split('/')[1] ?? '', toolId(t.repo)])]);
 const people = readFeed(feed ?? before);
-const { map, series, left } = buildMap({ games, gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel, shelves: [...toolShelves(listings), compareShelf(tabs, names, listings), websiteShelf(sites), learnShelf(lessons.courses, ai.filter((p) => p.course === 'ai'), lessons.paths)] }, people, new Date());
+const { map, series, left } = buildMap({ games, gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel, shelves: [own, votoShelf(launches, voto.CATALOG, known), ...toolShelves(listings), compareShelf(tabs, names, listings), websiteShelf(sites), learnShelf(lessons.courses, ai.filter((p) => p.course === 'ai'), lessons.paths)] }, people, new Date());
 mkdirSync('public/data', { recursive: true });
 const write = (name: string, data: unknown) => writeFileSync(`public/data/${name}.json`, JSON.stringify(data));
-write('map', map);
 write('people', people);
+write('launches', launches);
 write('series', series);
 // Without an answer from Ranker the stars of the time before stay, and their days say from when they are.
 write('stars-raw', rising ?? risingBefore);
-const stars = readStars(rising ?? risingBefore, map);
+write('lines-raw', lines ?? linesBefore);
+// One file for each wide kind, so a page reads only the products next to it. It also puts the stars on the map.
+const files = readLines(lines ?? linesBefore, map);
+for (const [id, file] of Object.entries(files)) write(`lines-${id}`, file);
+write('map', map);
+const stars = { ...readStars(rising ?? risingBefore, map), files: Object.keys(files) };
 write('stars', stars);
 for (const [name, text] of Object.entries(tables(stars, (id) => map.nodes[id]?.t ?? id))) writeFileSync(`public/data/${name}`, text);
 write('history', remember(history, weekOf(map)));

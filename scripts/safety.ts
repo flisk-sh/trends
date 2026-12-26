@@ -108,3 +108,8 @@ export function check(text: unknown): Verdict {
 }
 
 export const safe = (text: unknown): text is string => check(text).ok;
+
+/** Programs with a harmless name that the filter takes for something else. Whole addresses, looked at one by one, so nothing near them gets through. */
+const LOOKED_AT = new Set(['louislam/uptime-kuma', 'stevemacenski/slam_toolbox', 'elementalsouls/claude-bughunter', 'pret/pokered']);
+/** Whether the name of a program may be shown. `name` is its title, when that is not the last part of the address. */
+export const mayShowRepo = (repo: string, name = '') => LOOKED_AT.has(repo.toLowerCase()) || check(`${repo.replace('/', ' ')} ${name}`.replace(/[-_.]+/g, ' ').trim().slice(0, 80)).ok;

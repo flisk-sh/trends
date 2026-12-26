@@ -33,7 +33,7 @@ test('the map is there without any people', () => {
   expect(map.nodes['play-puzzle-merge']).toEqual({ t: 'Merge', w: 'play', n: 2 });
   expect(map.nodes['about-food']).toEqual({ t: 'Food', w: 'both', n: 3 });
   expect(Object.values(map.nodes).some((n) => n.p !== undefined)).toBe(false);
-  expect(left).toEqual({ 'games left out': 2, 'games without a kind': 1, 'films held back': 2, 'tools without a kind': 1, 'tools that are websites': 1, 'tools with a name that may not be shown': 1 });
+  expect(left).toEqual({ 'games left out': 2, 'games without a kind': 1, 'films held back': 2, 'tools that are websites': 1, 'tools with a name that may not be shown': 1 });
 });
 
 test('what may not be shown is nowhere in the file', () => {
