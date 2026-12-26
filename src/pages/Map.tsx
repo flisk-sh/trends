@@ -22,9 +22,11 @@ import { load, useData, useLines } from '../data.ts';
 import { addressOf, depthOf, isThing, labelNear, spread, stepTo, waysFrom, type Graph } from '../way.ts';
 
 const GROUP: Record<string, number | undefined> = { watch: 0, play: 1, build: 2, both: 3 };
-const NAMES = [['play', 'Games'], ['watch', 'Films'], ['build', 'Tools'], ['learn', 'Courses'], ['both', 'Subjects'], ['wait', 'Not counted yet']] as const;
+const NAMES = [['play', 'Games'], ['watch', 'Films'], ['build', 'Tools'], ['learn', 'Courses'], ['both', 'Subjects'], ['topic', 'Topics']] as const;
 const OPEN: Record<string, string> = { play: 'Play it', watch: 'Watch it', learn: 'Start it' };
 const LISTED = 40;
+// The three sites that only say a topic. There is no number for a whole one.
+const ROOTS = new Set(['search', 'read', 'go']);
 
 // The way through the map in this tab, kept while screens change.
 let way = ['home'];
@@ -38,7 +40,7 @@ function pointsOf(graph: Graph, id: string, before: string | undefined, room: nu
   const isAll = all.length <= room - (before ? 1 : 0);
   const size = isAll ? all.length || 1 : room - (before ? 2 : 1);
   const now = page % pages(all.length, size);
-  const isDeep = (o: string) => !isThing(o) && nodes[o]?.w !== 'wait';
+  const isDeep = (o: string) => !isThing(o);
   const part = all.slice(now * size, (now + 1) * size);
   const shown = id === 'home' ? part : spread(part, isDeep);
   const taken = new Set([id, ...shown, ...(before ? [before] : [])]);
@@ -56,8 +58,9 @@ function pointsOf(graph: Graph, id: string, before: string | undefined, room: nu
   return { around, all };
 }
 
-function People({ people, countedAt, isThingHere }: { people?: number; countedAt?: string; isThingHere: boolean }) {
+function People({ people, countedAt, isThingHere, isTopic }: { people?: number; countedAt?: string; isThingHere: boolean; isTopic: boolean }) {
   const date = countedAt ? new Date(countedAt).toLocaleDateString('en', { day: 'numeric', month: 'long' }) : '';
+  if (isTopic) return <Banner status="info" title={people ? `${people} people on one day` : 'Not enough people yet'} description={people ? `The busiest day of the last 7. ${date ? `Counted on ${date}.` : ''}` : 'A number shows here when 5 different people met this topic on one day.'} />;
   if (people) return <Banner status="info" title={`${people} people in 7 days`} description={`${date ? `Counted on ${date}. ` : ''}${isThingHere ? '' : 'Somebody who opened two things in here can count twice.'}`} />;
   return <Banner status="info" title="Not enough people yet" description="A number shows here when 5 different people opened it in 7 days." />;
 }
@@ -107,14 +110,14 @@ export default function MapScreen({ params }: { params: Params }) {
       trail={trail} bar={<Ask graph={graph} hasTime={top.length > 0} />}
       actions={<>
         {!isShown && <Button label="Show as a list" icon={<Icon icon={ListBulletIcon} size="sm" />} onClick={() => setIsOpen(true)} />}
-        {!thing && here.w !== 'wait' && here.w !== 'build' && <Button label="Compare" icon={<Icon icon={ChartBarIcon} size="sm" />} href={id === 'home' ? '/time' : `/time?topics=${id}`} />}
+        {!thing && !ROOTS.has(id) && here.w !== 'build' && <Button label="Compare" icon={<Icon icon={ChartBarIcon} size="sm" />} href={id === 'home' ? '/time' : `/time?of=people&topics=${id}`} />}
         {open}
       </>}
       panel={{
         title: 'From here', isOpen: isShown, onClose: () => setIsOpen(false),
         children: (
           <VStack gap={5}>
-            {here.w !== 'wait' && !/^(build-(voto|websites)|voto-)/.test(id) && !(thing && !/^(game|versus|course|path)-/.test(id)) && id !== 'home' && <People people={here.p} countedAt={countedAt} isThingHere={thing} />}
+            {!ROOTS.has(id) && !/^(build-(voto|websites)|voto-)/.test(id) && !(thing && !/^(game|versus|course|path)-/.test(id)) && id !== 'home' && <People people={here.p} countedAt={countedAt} isThingHere={thing} isTopic={here.w === 'topic'} />}
             {top.length > 0 && <VStack gap={2}><Heading level={3}>Gained the most stars {says}</Heading><List density="compact" hasDividers>{top.map(({ k, gain }) => <ListItem key={k} label={graph.nodes[k]?.t ?? k} href={addressOf(k)} endContent={<Text type="supporting" weight="semibold" hasTabularNumbers>+{short(gain)}</Text>} />)}</List><Link href="/now">All that is trending</Link></VStack>}
             {id === 'home' && <Text color="secondary">The numbers on the map count things. People have their own number, and it shows only from 5 people on. <Link href="/how">How we count</Link></Text>}
             {NAMES.map(([world, name]) => {
@@ -123,7 +126,7 @@ export default function MapScreen({ params }: { params: Params }) {
                 <VStack key={world} gap={2}>
                   <Heading level={3}>{name}</Heading>
                   <List density="compact" hasDividers>
-                    {list.slice(0, LISTED).map((o) => <ListItem key={o} label={graph.nodes[o]?.t ?? o} href={addressOf(o)} endContent={graph.nodes[o]?.n || graph.nodes[o]?.g ? <Text type="supporting" color="secondary" hasTabularNumbers>{graph.nodes[o]?.n ?? `${short(graph.nodes[o]?.g ?? 0)} stars`}</Text> : undefined} />)}
+                    {list.slice(0, LISTED).map((o) => <ListItem key={o} label={graph.nodes[o]?.t ?? o} href={addressOf(o)} endContent={graph.nodes[o]?.w === 'topic' && graph.nodes[o]?.p ? <Text type="supporting" weight="semibold" hasTabularNumbers>{graph.nodes[o]?.p} people</Text> : graph.nodes[o]?.n || graph.nodes[o]?.g ? <Text type="supporting" color="secondary" hasTabularNumbers>{graph.nodes[o]?.n ?? `${short(graph.nodes[o]?.g ?? 0)} stars`}</Text> : undefined} />)}
                   </List>
                   {list.length > LISTED && <Text type="supporting" color="secondary">{list.length - LISTED} more on the map</Text>}
                 </VStack>

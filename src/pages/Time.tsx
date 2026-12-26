@@ -19,7 +19,7 @@ import { Found, found, usePeriod, When } from '../Ask.tsx';
 import { load, useData, useLines } from '../data.ts';
 import { eachOf, gained, rowsOf, saysOf, short, starChanges, type Period } from '../rise.ts';
 import { fileOf, trackFor } from '../seek.ts';
-import { addressOf, changes, isThing, linesOf, madeAt, related, type Change, type Graph, type Step } from '../way.ts';
+import { addressOf, changes, isThing, linesOf, madeAt, related, wordFor, type Change, type Graph, type Step } from '../way.ts';
 
 const Chart = lazy(() => import('../../kit/Chart.tsx'));
 const MOST = 4;
@@ -28,7 +28,7 @@ const PEOPLE: Record<Period, { step: Step; rows: number; says: string }> = {
   day: { step: 'hour', rows: 24, says: 'People in each hour of the last 24, in UTC' }, week: { step: 'day', rows: 7, says: 'People on each of the last 7 days' },
   month: { step: 'day', rows: 30, says: 'People on each of the last 30 days' }, year: { step: 'week', rows: 90, says: 'People in the 7 days before each day' },
 };
-const SITE: Record<string, string> = { play: 'Games', watch: 'Films', build: 'Tools', learn: 'Courses', both: 'Subject' };
+const siteOf = (graph: Graph, id: string) => wordFor(graph.nodes, id) ?? 'Subject';
 const nameOf = (graph: Graph, id: string) => graph.nodes[id]?.t ?? id;
 const NONE: string[] = [];
 const under = (n: number) => (n ? String(n) : 'under 5');
@@ -67,7 +67,7 @@ export default function Time() {
   const rows = isStars ? rowsOf(tracks, period, Object.values(files)[0]?.day ?? stars.days.at(-1) ?? '') : linesOf(PEOPLE[period].step, topics, series, weeks, graph.made).slice(-PEOPLE[period].rows);
   const enough = rows.filter((r) => Object.keys(r).length > 1).length;
   // Without a topic to look at, a name can be in two sites: "Food (Films)".
-  const label = (id: string) => (topics.some((o) => o !== id && nameOf(graph, o) === nameOf(graph, id)) ? `${nameOf(graph, id)} (${SITE[graph.nodes[id]?.w ?? '']})` : nameOf(graph, id));
+  const label = (id: string) => (topics.some((o) => o !== id && nameOf(graph, o) === nameOf(graph, id)) ? `${nameOf(graph, id)} (${siteOf(graph, id)})` : nameOf(graph, id));
   const change = isStars ? starChanges(stars) : changes(weeks);
   const first = topics[0];
   const close = first ? related(graph, first, weeks) : null;
@@ -76,7 +76,7 @@ export default function Time() {
     <Page title={title} about={about} width="mixed" bar={(
       <HStack gap={4} vAlign="center" wrap="wrap">
         <Tokenizer label="Topics" isLabelHidden placeholder={topics.length < MOST ? 'Add a topic or a product' : ''} maxEntries={MOST} searchSource={source} width={isPhone ? '100%' : 520}
-          value={topics.map((id) => ({ id, label: label(id), auxiliaryData: SITE[graph.nodes[id]?.w ?? ''] ?? '' }))} onChange={(items) => show(items.map((i) => i.id))}
+          value={topics.map((id) => ({ id, label: label(id), auxiliaryData: siteOf(graph, id) }))} onChange={(items) => show(items.map((i) => i.id))}
           renderItem={(item) => <Found item={item} />} />
         <SegmentedControl label="What to count" value={isStars ? 'stars' : 'people'} onChange={(of) => go(`/time?of=${of}&by=${period}`, { replace: true })}><SegmentedControlItem value="people" label="People" /><SegmentedControlItem value="stars" label="GitHub stars" /></SegmentedControl>
         <When />
@@ -98,7 +98,7 @@ export default function Time() {
           <Grid columns={{ minWidth: 280, max: 2 }} gap={6}>
             <VStack gap={2}>
               <Heading level={2}>Close to {label(first)}</Heading>
-              <List hasDividers>{close.top.slice(0, 6).map((id) => <ListItem key={id} label={nameOf(graph, id)} description={SITE[graph.nodes[id]?.w ?? '']} href={addressOf(id)} endContent={<Text color="secondary" hasTabularNumbers>{graph.nodes[id]?.p ? `${graph.nodes[id]?.p} people` : `${graph.nodes[id]?.n ?? 0} things`}</Text>} />)}</List>
+              <List hasDividers>{close.top.slice(0, 6).map((id) => <ListItem key={id} label={nameOf(graph, id)} description={siteOf(graph, id)} href={addressOf(id)} endContent={<Text color="secondary" hasTabularNumbers>{graph.nodes[id]?.p ? `${graph.nodes[id]?.p} people` : `${graph.nodes[id]?.n ?? 0} things`}</Text>} />)}</List>
             </VStack>
             <Changes graph={graph} title={`Rising close to ${label(first)}`} rows={isStars ? (change?.up ?? []).filter((c) => first && c.id.startsWith(`${fileOf(graph, stars, first)}-`) && c.id !== first) : close.rising} say={isStars ? short : undefined} none={change ? 'Nothing close to it rose this week.' : 'After a week of counting, this says what rises.'} />
           </Grid>

@@ -7,7 +7,7 @@ import { useData } from './data.ts';
 import { short } from './rise.ts';
 import { addressOf, isThing } from './way.ts';
 
-const ICON = { home: MapPinIcon, play: PuzzlePieceIcon, watch: FilmIcon, build: CodeBracketIcon, learn: AcademicCapIcon, both: TagIcon, wait: MapPinIcon } satisfies Record<World, unknown>;
+const ICON = { home: MapPinIcon, play: PuzzlePieceIcon, watch: FilmIcon, build: CodeBracketIcon, learn: AcademicCapIcon, both: TagIcon, topic: TagIcon } satisfies Record<World, unknown>;
 
 export function useLive(): Live {
   const { graph } = useData();
