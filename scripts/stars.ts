@@ -11,6 +11,13 @@ export const NO_STARS: StarsFile = { days: [], kinds: {}, products: [] };
 const whole = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 const list = (x: unknown, length?: number): x is number[] => Array.isArray(x) && x.every(whole) && (length === undefined || x.length === length);
 
+/** Ranker began in the middle of November 2026. The days before have almost nothing, and "first for 12 weeks" would be made of them. So the
+ *  days start with the first one that has at least a tenth of an ordinary day. */
+export function firstRealDay(totals: number[]): number {
+  const recent = totals.slice(-30).sort((a, b) => a - b), usual = recent[Math.floor(recent.length * 0.75)] ?? 0;
+  return Math.max(0, totals.findIndex((n) => n > 0 && n >= usual / 10));
+}
+
 export function readStars(raw: unknown, map: MapFile): StarsFile {
   const r = (raw ?? {}) as { days?: unknown; kinds?: unknown; products?: unknown };
   const days = (Array.isArray(r.days) ? r.days : []).filter((d): d is string => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d));
@@ -28,7 +35,8 @@ export function readStars(raw: unknown, map: MapFile): StarsFile {
     const id = toolId(p.repo), kind = p.kind ? `build-${p.kind.replace('/', '-')}` : undefined;
     return [{ ...(map.nodes[id] && { id }), name: p.name, at: `https://ranker.flisk.si/${p.repo}`, ...(kind && map.nodes[kind] && { kind }), stars: p.stars, day: p.day, week: p.week, month: p.month, line: p.line }];
   });
-  return { days, kinds, products };
+  const start = firstRealDay(days.map((_, i) => Object.entries(kinds).reduce((n, [id, g]) => n + (id.split('-').length === 2 ? g[i] ?? 0 : 0), 0)));
+  return { days: days.slice(start), kinds: Object.fromEntries(Object.entries(kinds).map(([id, g]) => [id, g.slice(start)])), products };
 }
 
 export interface New { id: string; day: string }

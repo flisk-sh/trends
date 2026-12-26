@@ -4,7 +4,7 @@ Status: Accepted (2026-12-26). Adds to [0002](0002-trends-reads-a-public-analyti
 
 ## Context
 
-The owner asked for the charts and screens that Google Trends has. Our people numbers cannot fill them: on December 26, 2026 no game or film had five different people since counting began. Ranker has star counts of 2,500 products for each of the last 90 days, and our catalogues know when a game, a film or a website came.
+The owner asked for the charts and screens that Google Trends has. Our people numbers cannot fill them: on December 26, 2026 no game or film had five different people since counting began. Ranker has star counts of 2,500 products for each day since the middle of November, and our catalogues know when a game, a film or a website came.
 
 | Google Trends | Here |
 | --- | --- |
@@ -32,5 +32,6 @@ The owner asked for the charts and screens that Google Trends has. Our people nu
 
 ## Consequences
 
+- Ranker began on November 16, 2026. Days before that have almost no stars in its answer, so `firstRealDay` cuts them off. The first try did not, and said "first for 12 weeks" about five weeks.
 - The build part has charts from the first day. Play and Watch have to wait for people.
 - Stars can be bought. A product that jumps is not proof that people use it, and the page says only that it gained stars.

@@ -10,6 +10,8 @@ export default definePortal({
   name: 'Flisk Trends',
   slug: 'trends',
   icon: ArrowTrendingUpIcon,
+  // Open to everybody, so no page asks the Worker who is there (docs/adr/0002).
+  hasNoSignIn: true,
   menu: [
     { title: 'Trends', isTitleHidden: true, items: [
       { label: 'The map', to: '/', icon: MapIcon, picture: 'maps' },

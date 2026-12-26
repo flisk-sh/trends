@@ -22,7 +22,7 @@ async function get(url: string): Promise<Response> {
 }
 const yaml = async <T>(url: string) => Bun.YAML.parse(await (await get(url)).text()) as T;
 const json = async <T>(url: string) => (await get(url)).json() as Promise<T>;
-const maybe = async (url: string): Promise<unknown> => json<unknown>(url).catch((e: Error) => { console.warn(`Not read: ${e.message}`); return null; });
+const maybe = async (url: string): Promise<unknown> => json<unknown>(url).catch((e: Error) => { console.warn(`Not read: ${String(e.message).replace(/[\r\n]+/g, ' ')}`); return null; });
 
 /** Modules of another repository of ours. */
 async function modules<T>(repo: string, files: [string, ...string[]]): Promise<T> {

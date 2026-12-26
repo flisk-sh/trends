@@ -27,7 +27,7 @@ const STEPS: { value: Step; label: string; says: string }[] = [
   { value: 'day', label: 'By day', says: 'People on each of the last 30 days' },
   { value: 'week', label: '90 days', says: 'People in the 7 days before each day' },
 ];
-const STAR_STEPS: typeof STEPS = [{ value: 'day', label: '30 days', says: 'GitHub stars gained on each of the last 30 days' }, { value: 'week', label: '90 days', says: 'GitHub stars gained on each of the last 90 days' }];
+const STAR_STEPS: typeof STEPS = [{ value: 'day', label: '30 days', says: 'GitHub stars gained on each of the last 30 days' }, { value: 'week', label: 'All days', says: 'GitHub stars gained on each day that Ranker has, at most 90' }];
 const SITE: Record<string, string> = { play: 'Games', watch: 'Films', build: 'Tools', learn: 'Courses', both: 'Subject' };
 const nameOf = (graph: Graph, id: string) => graph.nodes[id]?.t ?? id;
 const under = (n: number) => (n ? String(n) : 'under 5');

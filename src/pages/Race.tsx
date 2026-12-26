@@ -70,7 +70,7 @@ export default function Race() {
                 series={fixed.map((id) => ({ key: id, label: nameOf(id) }))} rows={shown.map((l) => ({ at: l.at, ...l.places }))} />
             </Suspense>
             {all.length > 2 && <Slider label="Week" min={1} max={last} step={1} value={at} onChange={(v: number) => { setIsPlaying(false); setChosen(v); }} formatValue={(v: number) => all[v]?.at ?? ''} />}
-            <Text type="supporting" color="secondary">The highest line gained the most GitHub stars in the 7 days that end on that date.</Text>
+            <Text type="supporting" color="secondary">The highest line gained the most GitHub stars in the 7 days that end on that date. Ranker has counted since {all[0] ? new Date(`${stars.days[0]}T00:00:00Z`).toLocaleDateString('en', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''}.</Text>
           </VStack>
         </Card>
         <VStack gap={3}>

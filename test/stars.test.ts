@@ -1,7 +1,7 @@
 // Stars from Ranker, the race and the tables (scripts/stars.ts, src/rise.ts, docs/adr/0005).
 import { expect, test } from 'bun:test';
 import type { MapFile } from '../scripts/map.ts';
-import { newest, NO_STARS, readStars } from '../scripts/stars.ts';
+import { firstRealDay, newest, NO_STARS, readStars } from '../scripts/stars.ts';
 import { months } from '../src/pages/New.tsx';
 import { change, csv, headline, kindsOf, laps, short, starChanges, tables } from '../src/rise.ts';
 import { starLines } from '../src/way.ts';
@@ -18,6 +18,15 @@ test('a wide kind is the sum of its parts, and what the map does not know is lef
   expect(Object.keys(stars.kinds).sort()).toEqual(['build-agents', 'build-agents-mcp', 'build-agents-skills', 'build-apps', 'build-apps-work']);
   expect(stars.kinds['build-agents']?.at(-1)).toBe(6);
   expect(stars.products.map((p) => [p.name, p.id, p.kind, p.at])).toEqual([['kit', 'tool-acme--kit', 'build-agents-mcp', 'https://ranker.flisk.si/acme/kit'], ['unknown', undefined, undefined, 'https://ranker.flisk.si/b/unknown']]);
+});
+
+test('days from before Ranker counted are cut off, a quiet day in between is not', () => {
+  expect(firstRealDay([0, 3, 0, 1, 80, 90, 5, 85])).toBe(4);
+  expect(firstRealDay([])).toBe(0);
+  expect(firstRealDay([0, 0])).toBe(0);
+  const late = readStars({ ...raw, kinds: { 'agents/mcp': { gain: [...Array<number>(12).fill(0), 2, ...Array<number>(8).fill(500)] } } }, map);
+  expect([late.days.length, late.days[0], late.kinds['build-agents']?.length]).toEqual([8, days[13], 8]);
+  expect(laps(late)).toHaveLength(1);
 });
 
 test('an answer that is not one gives no stars', () => {
