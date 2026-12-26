@@ -92,6 +92,9 @@ export function related(graph: Graph, id: string, weeks: Week[]): { top: string[
   return { top, rising: (changes(weeks)?.up ?? []).filter((c) => near.has(c.id)) };
 }
 
+/** "26 December, 17:25 UTC". The same for everybody, because the hours of the chart are in UTC too. */
+export const madeAt = (iso: string) => `${new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).replace(' at ', ', ')} UTC`;
+
 export interface Change { id: string; now: number; before: number }
 /** What rose and fell since a week earlier: the newest day at least 6 days before the last one. 0 is "under 5". */
 export function changes(weeks: Week[]): { since: string; up: Change[]; down: Change[] } | null {

@@ -31,6 +31,7 @@ Analytics already has what is needed and the rules for bots and for people who c
 
 ## Consequences
 
-- The page is about three hours old at most, and says so.
+- The page says until when it counted. The schedule asks for a run every three hours, but GitHub starts such runs late and skips some: on December 26, 2026 there was one in twelve hours. So the last hours of the chart can be missing.
+- `robots.txt` keeps robots out of `/on/`. The files cost nothing, but each of the 2,400 points that a robot with a browser opens would send a visit to Analytics, which uses the shared Worker requests.
 - Four of six sources have no numbers of people on day one, and say why.
 - A game that is removed from the catalogue disappears from the next file.

@@ -6,6 +6,7 @@ import { HStack, VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { Page } from '../../kit/Page.tsx';
 import { useData } from '../data.ts';
+import { madeAt } from '../way.ts';
 
 const RULES = [
   ['Never what you type', 'Searches are not kept and not counted, not even common ones.'],
@@ -41,7 +42,7 @@ export default function How() {
             })}
           </List>
         </VStack>
-        <Text color="secondary">Everything is made again every three hours{graph ? `, last on ${new Date(graph.made).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}. The files are open: <Link href="/data/map.json" target="_blank">the map</Link> and <Link href="/data/history.json" target="_blank">the days</Link>. The decisions are <Link href="https://github.com/flisk-sh/trends/tree/main/docs/adr">on GitHub</Link>.</Text>
+        <Text color="secondary">Everything is made again a few times a day{graph ? `, last on ${madeAt(graph.made)}` : ''}. The files are open: <Link href="/data/map.json" target="_blank">the map</Link> and <Link href="/data/history.json" target="_blank">the days</Link>. The decisions are <Link href="https://github.com/flisk-sh/trends/tree/main/docs/adr">on GitHub</Link>.</Text>
       </VStack>
     </Page>
   );

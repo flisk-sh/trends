@@ -16,7 +16,7 @@ import { Page } from '../../kit/Page.tsx';
 import { go, useRoute } from '../../kit/router.ts';
 import { Empty, Failed, LoadingRows } from '../../kit/states.tsx';
 import { load, useData } from '../data.ts';
-import { addressOf, changes, isThing, linesOf, related, type Change, type Graph, type Step } from '../way.ts';
+import { addressOf, changes, isThing, linesOf, madeAt, related, type Change, type Graph, type Step } from '../way.ts';
 
 const Chart = lazy(() => import('../../kit/Chart.tsx'));
 const MOST = 4;
@@ -76,7 +76,7 @@ export default function Time() {
       <VStack gap={8}>
         <Card padding={5}>
           <VStack gap={4}>
-            <VStack gap={1}><Heading level={2}>{says}</Heading><Text type="supporting" color="secondary">A gap means fewer than 5 people. Hours and days with too few are never shown.</Text></VStack>
+            <VStack gap={1}><Heading level={2}>{says}</Heading><Text type="supporting" color="secondary">A gap means fewer than 5 people. Hours and days with too few are never shown. Counted until {madeAt(graph.made)}.</Text></VStack>
             {topics.length === 0
               ? <Empty icon={ChartBarIcon} title="Choose a topic" message="Type a word above, such as Puzzle, Space or History." />
               : enough === 0

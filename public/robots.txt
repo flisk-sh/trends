@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /on/
+Sitemap: https://trends.flisk.si/sitemap.xml

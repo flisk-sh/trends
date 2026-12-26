@@ -1,7 +1,9 @@
 // The map and its numbers (scripts/map.ts, docs/adr/0001 and 0003).
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import portal from '../portal.config.tsx';
 import { buildMap, KEEP_DAYS, MIN_PEOPLE, readFeed, remember, weekOf, type Film, type Sources } from '../scripts/map.ts';
-import { changes, graphOf, isThing, linesOf, related, spread, stepTo, takeTurns, waysFrom } from '../src/way.ts';
+import { changes, graphOf, isThing, linesOf, madeAt, related, spread, stepTo, takeTurns, waysFrom } from '../src/way.ts';
 
 const film = (over: Partial<Film>): Film => ({ id: '1', title: 'Fish and chips', channel: 'Someone', minutes: 9, labels: ['life/food'], words: 'food', address: 'https://videos.flisk.si/watch/vimeo/1', isPick: true, ...over });
 const src: Sources = {
@@ -128,4 +130,12 @@ test('the ids that Flisk Ads reads keep their shape', () => {
   const people = [play('fruit', 6), play('hex', 6), watch('1', 6)];
   const ids = Object.keys(weekOf(buildMap(src, feed(people), now).map).people).sort();
   expect(ids).toEqual(['about-food', 'how-daily', 'made-claude-opus-5-6', 'play', 'play-puzzle', 'play-puzzle-merge', 'watch', 'watch-life', 'watch-life-food']);
+});
+
+test('the page says until when it counted, in UTC', () => expect(madeAt('2026-12-26T17:05:09Z')).toBe('26 December, 17:05 UTC'));
+
+test('the sitemap has every page that robots may read, and no point of the map', () => {
+  const listed = [...readFileSync('public/sitemap.xml', 'utf8').matchAll(/<loc>https:\/\/trends\.flisk\.si([^<]*)<\/loc>/g)].map((m) => m[1]).sort();
+  expect(listed).toEqual(portal.screens.filter((s) => !s.path.includes(':')).map((s) => s.path).sort());
+  expect(readFileSync('public/robots.txt', 'utf8')).toContain('Disallow: /on/');
 });
