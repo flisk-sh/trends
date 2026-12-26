@@ -5,11 +5,12 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { compareShelf, learnShelf, toolShelves, websiteShelf, type Lesson, type Listing, type Site, type Tab } from './shelves.ts';
 import { buildMap, readFeed, remember, weekOf, type Film, type Game, type GameKinds, type Tool } from './map.ts';
 
 const RAW = 'https://raw.githubusercontent.com/flisk-sh';
 // Another branch of a repository, to try labels before they are merged: GAMES_REF, VIDEOS_REF, RANKER_REF.
-const from = (repo: string) => `${RAW}/${repo}/${process.env[`${repo.toUpperCase()}_REF`] ?? 'main'}`;
+const from = (repo: string) => `${RAW}/${repo}/${process.env[`${repo.toUpperCase().replaceAll('-', '_')}_REF`] ?? 'main'}`;
 const LIVE = process.env.TRENDS_LIVE ?? 'https://trends.flisk.si';
 
 async function get(url: string): Promise<Response> {
@@ -17,6 +18,7 @@ async function get(url: string): Promise<Response> {
   if (!res.ok) throw new Error(`${url} answered ${res.status}`);
   return res;
 }
+const yaml = async <T>(url: string) => Bun.YAML.parse(await (await get(url)).text()) as T;
 const json = async <T>(url: string) => (await get(url)).json() as Promise<T>;
 const maybe = async (url: string): Promise<unknown> => json<unknown>(url).catch((e: Error) => { console.warn(`Not read: ${e.message}`); return null; });
 
@@ -34,7 +36,7 @@ interface Pick { id: string; src: string; title: string; channel: string; durati
 interface Collected extends Pick { host: string; text?: string }
 interface Subjects { subjectsOf(v: { title: string; text?: string; topics: string; own?: boolean }): string[]; subjectLabel(id: string): string }
 
-const [games, gameKinds, picks, subjects, collected, tools, kinds, feed, before, history] = await Promise.all([
+const [games, gameKinds, picks, subjects, collected, tools, kinds, listings, tabs, names, lessons, ai, sites, feed, before, history] = await Promise.all([
   json<Game[]>(`${from('games')}/public/catalog.json`),
   json<GameKinds>(`${from('games')}/public/kinds.json`),
   modules<{ PICKS: Pick[] }>('videos', ['picks.js']),
@@ -42,6 +44,12 @@ const [games, gameKinds, picks, subjects, collected, tools, kinds, feed, before,
   json<{ videos: Collected[] }>(`${RAW}/videos/catalogue/catalogue.json`),
   json<Tool[]>('https://ranker.flisk.si/api/repos'),
   modules<{ kindLabel(id: string): string }>('ranker', ['kinds.js', 'score.js']),
+  json<Listing[]>(`${from('flisk-tools')}/catalog/roadmap.json`),
+  yaml<Tab[]>(`${from('command-comparer')}/_data/tabs.yml`),
+  yaml<Record<string, { name: string }>>(`${from('command-comparer')}/_data/tools.yml`),
+  yaml<{ courses: Lesson[]; paths: Lesson[] }>(`${from('learn')}/content/courses.yaml`),
+  yaml<(Lesson & { course?: string })[]>(`${from('learn')}/content/parts.yaml`),
+  json<Site[]>(`${from('websites')}/data/sites.json`),
   maybe(process.env.TRENDS_FEED ?? 'https://analytics.flisk.si/api/trends'),
   maybe(`${LIVE}/data/people.json`),
   maybe(`${LIVE}/data/history.json`),
@@ -57,7 +65,7 @@ const films = [
 ];
 
 const people = readFeed(feed ?? before);
-const { map, series, left } = buildMap({ games, gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel }, people, new Date());
+const { map, series, left } = buildMap({ games, gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel, shelves: [...toolShelves(listings), compareShelf(tabs, names, listings), websiteShelf(sites), learnShelf(lessons.courses, ai.filter((p) => p.course === 'ai'), lessons.paths)] }, people, new Date());
 mkdirSync('public/data', { recursive: true });
 const write = (name: string, data: unknown) => writeFileSync(`public/data/${name}.json`, JSON.stringify(data));
 write('map', map);

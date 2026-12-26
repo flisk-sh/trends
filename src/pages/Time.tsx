@@ -25,7 +25,7 @@ const STEPS: { value: Step; label: string; says: string }[] = [
   { value: 'day', label: 'By day', says: 'People on each of the last 30 days' },
   { value: 'week', label: '90 days', says: 'People in the 7 days before each day' },
 ];
-const SITE: Record<string, string> = { play: 'Games', watch: 'Films', build: 'Tools', both: 'Subject' };
+const SITE: Record<string, string> = { play: 'Games', watch: 'Films', build: 'Tools', learn: 'Courses', both: 'Subject' };
 const nameOf = (graph: Graph, id: string) => graph.nodes[id]?.t ?? id;
 const under = (n: number) => (n ? String(n) : 'under 5');
 
@@ -43,7 +43,7 @@ export default function Time() {
   const { graph, weeks = [], series = { hour: [], day: [] }, error } = useData();
   const { query } = useRoute();
   const isPhone = useMediaQuery('(max-width: 767px)');
-  const source = useMemo(() => createStaticSource(Object.entries(graph?.nodes ?? {}).filter(([id, n]) => id !== 'home' && n.w !== 'wait' && n.w !== 'build' && !isThing(id))
+  const source = useMemo(() => createStaticSource(Object.entries(graph?.nodes ?? {}).filter(([id, n]) => id !== 'home' && n.w !== 'wait' && !isThing(id))
     .sort((a, b) => (b[1].p ?? 0) - (a[1].p ?? 0) || (b[1].n ?? 0) - (a[1].n ?? 0)).map(([id, n]) => ({ id, label: n.t, auxiliaryData: SITE[n.w] ?? '' }))), [graph]);
   const title = 'Over time', about = 'Type a topic to add its line. Up to four.';
   if (error) return <Page title={title}><Failed message={error} onRetry={() => void load()} /></Page>;

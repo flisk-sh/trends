@@ -1,12 +1,12 @@
 // Search finds every point of the map, not only the screens.
 import { useMemo } from 'react';
-import { CodeBracketIcon, FilmIcon, MapPinIcon, PuzzlePieceIcon, TagIcon } from '@heroicons/react/24/outline';
+import { AcademicCapIcon, CodeBracketIcon, FilmIcon, MapPinIcon, PuzzlePieceIcon, TagIcon } from '@heroicons/react/24/outline';
 import type { Live } from '../kit/config.ts';
 import type { World } from '../scripts/map.ts';
 import { useData } from './data.ts';
 import { addressOf } from './way.ts';
 
-const ICON = { home: MapPinIcon, play: PuzzlePieceIcon, watch: FilmIcon, build: CodeBracketIcon, both: TagIcon, wait: MapPinIcon } satisfies Record<World, unknown>;
+const ICON = { home: MapPinIcon, play: PuzzlePieceIcon, watch: FilmIcon, build: CodeBracketIcon, learn: AcademicCapIcon, both: TagIcon, wait: MapPinIcon } satisfies Record<World, unknown>;
 
 export function useLive(): Live {
   const { graph } = useData();

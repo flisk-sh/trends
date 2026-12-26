@@ -1,5 +1,7 @@
 // Where one can go from a point of the map. Pure. A thing always leads on to its neighbours, so the way never ends (docs/adr/0003).
-import type { MapFile, Node, Series, Week } from '../scripts/map.ts';
+import { isThing, type MapFile, type Node, type Series, type Week } from '../scripts/map.ts';
+
+export { isThing };
 
 export interface Graph { made: string; nodes: Record<string, Node>; near: Map<string, string[]> }
 
@@ -10,8 +12,7 @@ export function graphOf({ made, nodes, links }: MapFile): Graph {
 }
 
 export const addressOf = (id: string) => (id === 'home' ? '/' : `/on/${id}`);
-export const isThing = (id: string) => /^(game|film|tool)-/.test(id);
-const isPart = (id: string) => /^(play|watch|build)-/.test(id);
+const isPart = (id: string) => /^(play|watch|build|learn)-/.test(id);
 /** 0 the middle, 1 Play, 2 Puzzle, 3 Merge, 4 a game or a subject. */
 export const depthOf = (id: string) => (id === 'home' ? 0 : isThing(id) || /^(about|how|made)-/.test(id) ? 4 : Math.min(3, id.split('-').length));
 
@@ -57,7 +58,7 @@ export function stepTo(way: string[], to: string): string[] {
   return at >= 0 ? way.slice(0, at + 1) : [...way, to].slice(-30);
 }
 
-const SITE_WORD: Partial<Record<Node['w'], string>> = { play: 'Games', watch: 'Films', build: 'Tools' };
+const SITE_WORD: Partial<Record<Node['w'], string>> = { play: 'Games', watch: 'Films', build: 'Tools', learn: 'Courses' };
 /** Next to a subject, "Food" of the films says that it is of the films. */
 export const labelNear = (nodes: Graph['nodes'], id: string, middle: string) => {
   const n = nodes[id];

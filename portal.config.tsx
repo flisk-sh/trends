@@ -1,6 +1,6 @@
 // Flisk Trends: its name, its menu and its screens.
 import { lazy } from 'react';
-import { ArrowTrendingUpIcon, CodeBracketIcon, DocumentTextIcon, FilmIcon, MapIcon, PuzzlePieceIcon, QuestionMarkCircleIcon, ShieldCheckIcon, WrenchIcon } from '@heroicons/react/24/outline';
+import { ArrowTrendingUpIcon, CodeBracketIcon, DocumentTextIcon, FilmIcon, AcademicCapIcon, MapIcon, PuzzlePieceIcon, QuestionMarkCircleIcon, ShieldCheckIcon, WrenchIcon } from '@heroicons/react/24/outline';
 import { definePortal } from './kit/config.ts';
 import { useLive } from './src/find.ts';
 
@@ -20,6 +20,7 @@ export default definePortal({
       { label: 'Play', to: '/on/play', icon: PuzzlePieceIcon, picture: 'games' },
       { label: 'Watch', to: '/on/watch', icon: FilmIcon, picture: 'videos' },
       { label: 'Build', to: '/on/build', icon: WrenchIcon, picture: 'ranker' },
+      { label: 'Learn', to: '/on/learn', icon: AcademicCapIcon, picture: 'learn-ai' },
     ] },
   ],
   screens: [
