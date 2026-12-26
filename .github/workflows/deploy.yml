@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   deploy:
-    uses: flisk-sh/.github/.github/workflows/deploy-worker.yml@c6dd8815bb3fa4e953420fdce722d9b2a3fe628f # main
+    uses: flisk-sh/.github/.github/workflows/deploy-worker.yml@4f02f4319696502b0998d4cb738b3f433e6902ee # main
     with:
       url: https://trends.flisk.si
       checks: |
