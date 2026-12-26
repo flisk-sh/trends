@@ -1,80 +1,30 @@
-# Portal template
+# Flisk Trends
 
-The start of every Flisk portal: Flisk Platform, Flisk Business and the next one. A sidebar, search, sign-in, light and dark, tables, charts, forms and settings, made of [Astryx](https://astryx.atmeta.com) and nothing else. HTML is not allowed, and the lint makes sure.
+What people are into on Flisk: https://trends.flisk.si
 
-![The home screen of the template](docs/home.png)
+A map of what people play, watch and build. One thing is in the middle, what it leads to is around it, and it goes on: Games, Puzzle, Merge, one game, Food, a film about food. No searches, no names, and a number of people only from 5 on.
 
-## Make a portal
+## How it works
 
-1. Press **Use this template** on GitHub.
-2. In your copy:
-
-```bash
-bun install
-bun run setup "Flisk Business" business
-bun run dev
-```
-
-`setup` writes the name and the address, and removes the examples. Change the sample screens in `src/pages/` into your own.
-
-To put it online, give it a `deploy.yml` like the one in [flisk-sh/platform](https://github.com/flisk-sh/platform/blob/main/.github/workflows/deploy.yml), with `after_deploy: bun kit/server/worker-secrets.ts`. That makes the session secret on the first deploy.
-
-## Look at it first
-
-```bash
-bun install
-bun run dev
-```
-
-Open the address it prints. **What Astryx offers** in the menu shows the twelve things a sidebar can do, the frames, the kinds of pages, and the loading, empty and failed screens.
-
-## Add a screen
-
-One file in `src/pages/`:
-
-```tsx
-import { Text } from '@astryxdesign/core/Text';
-import { Page } from '../../kit/Page.tsx';
-
-export default function Domains() {
-  return <Page title="Domains" about="The addresses of your sites."><Text>None yet.</Text></Page>;
-}
-```
-
-Two lines in `portal.config.tsx`, one in `screens` and one in `menu`. Search finds it by itself. A menu item without a screen stops the build's tests.
-
-## Add a screen to a chosen thing
-
-The choice on top of the menu says which project the menu is about. Its screens are one list in `src/projects.ts`:
-
-```ts
-{ part: 'domains', label: 'Domains', icon: GlobeAltIcon },
-```
-
-Then a file in `src/pages/` that ends with `export default screen('Domains', Domains)`, and its line `/p/:id/domains` in `portal.config.tsx`. A portal about something else, such as sites, gives `defineThings` another `base`.
-
-Do not start from an empty file: **Page kinds** in the menu says which of the 58 Astryx pages answers which question.
-
-## What is where
+1. Every site labels its own things: [games](https://github.com/flisk-sh/games/blob/main/public/kinds.json), [videos](https://github.com/flisk-sh/videos/blob/main/src/subjects.js), [ranker](https://github.com/flisk-sh/ranker/blob/main/src/kinds.js).
+2. `scripts/collect.ts` reads them and the public list of [Flisk Analytics](https://analytics.flisk.si/api/trends) every three hours, as part of the deploy, and writes four files: `/data/map.json`, `/data/people.json`, `/data/series.json` and `/data/history.json`.
+3. The page reads the files. A visit runs no Worker.
 
 | | |
 | --- | --- |
-| `portal.config.tsx` | The portal's name, menu, main button and screens |
-| `src/pages/` | The screens. Yours |
-| `worker/index.ts` | The API for signed-in people. Yours |
-| `kit/` | The same in every portal. Change it here, never in a portal |
+| `scripts/map.ts` | Makes the map, and holds the smallest number of people |
+| `scripts/subjects.ts` | What joins the sites: which labels are about space, food or history |
+| `scripts/safety.ts` | What is never shown |
+| `src/way.ts` | Where one can go from a point |
 
-In a portal, `bun run kit update` takes the newest kit.
+## Run it
 
-## The rules
+```bash
+bun install
+bun scripts/collect.ts
+bun run dev
+```
 
-`bun run check` runs the lint, the types, the tests and the build.
+`bun run check` runs the lint, the types, the tests and the build. It needs no network.
 
-- No HTML, no `className`, no `style`, no stylesheet, no other UI library. Comments cannot switch this off.
-- Need something? `bunx astryx search "date range"`.
-
-The reasons are in [docs/adr](docs/adr). Those of the template are in [flisk-sh/portal-template](https://github.com/flisk-sh/portal-template/tree/main/docs/adr).
-
-Looking for API keys and a metered proxy in front of a model? That is [flisk-template-portal](https://github.com/flisk-sh/flisk-template-portal).
-
-MIT
+Why it is like this: [docs/adr](docs/adr). It is made from [flisk-sh/portal-template](https://github.com/flisk-sh/portal-template): read its README for how a portal works, and never edit `kit/` here.

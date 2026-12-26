@@ -1,13 +1,14 @@
 # The pages in dist/ are static files, which cost no Worker requests; the Worker runs only for the paths in run_worker_first.
-name = "flisk-portal-template"
+name = "flisk-trends"
 main = "worker/index.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = false
 preview_urls = false
 
+# First the day's files from our catalogues and Analytics (docs/adr/0002), then the pages.
 [build]
-command = "bun run build"
+command = "bun scripts/collect.ts && bun run build"
 
 [assets]
 directory = "dist"
@@ -15,7 +16,7 @@ not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/auth/*", "/healthz"]
 
 [vars]
-PUBLIC_ORIGIN = "https://portal-template.flisk.si"
+PUBLIC_ORIGIN = "https://trends.flisk.si"
 LOGIN_ORIGIN = "https://login.flisk.si"
 # login.flisk.si's public key (https://login.flisk.si/key). It is not a secret.
 LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
@@ -24,7 +25,7 @@ LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 enabled = true
 
 [[routes]]
-pattern = "portal-template.flisk.si"
+pattern = "trends.flisk.si"
 custom_domain = true
 
 # Errors go to traces.flisk.si (flisk-sh/connectors ADR 0149). Cloudflare passes the name on, so there is no key.
@@ -32,7 +33,7 @@ custom_domain = true
 binding = "TRACES"
 service = "flisk-traces"
 entrypoint = "Intake"
-props = { app = "portal-template" }
+props = { app = "trends" }
 
 # The commit of this version: the shared deploy tags it.
 [version_metadata]
