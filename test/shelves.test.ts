@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 import { codeOf } from '../scripts/code.ts';
 import { buildMap, readFeed, weekOf, type Sources } from '../scripts/map.ts';
-import { compareShelf, learnShelf, toolShelves, websiteShelf, type Listing } from '../scripts/shelves.ts';
+import { compareShelf, learnShelf, onlyNames, ownShelf, readLaunches, toolShelves, votoShelf, websiteShelf, type Listing } from '../scripts/shelves.ts';
 import { graphOf, waysFrom } from '../src/way.ts';
 
 const listings: Listing[] = [
@@ -76,4 +76,29 @@ test('the history has no single thing, and every new point leads on', () => {
   const graph = graphOf(map);
   // This example has no games and no films, so Play and Watch lead nowhere here.
   for (const [id, n] of Object.entries(graph.nodes)) if (n.w !== 'wait' && !['home', 'play', 'watch'].includes(id)) expect([id, waysFrom(graph, id).length > 0]).toEqual([id, true]);
+});
+
+test('our own MCP servers are in our shelf and with all MCP servers, and a tool without a kind is still there', () => {
+  const own = ownShelf([{ kind: 'app', id: 'citable', name: 'Citable', repo: 'flisk-sh/citable', url: 'https://citable.flisk.si', mcp: {} }, { kind: 'app', id: 'md2html', name: 'md2html', url: 'https://github.com/flisk-sh/md2html', mcp: null }, { kind: 'skill', id: 's', name: 's', url: 'https://x.example' }], [{ name: 'si.flisk/link-preview', title: 'Link Preview Check', description: 'Why a link looks broken.', websiteUrl: 'https://link-preview.flisk.si/' }]);
+  const { map } = buildMap({ ...src, tools: [{ repo: 'a/server', kind: 'agents/mcp' }, { repo: 'b/plain' }], toolLabel: () => 'AI agents: MCP servers', shelves: [own] }, readFeed(null), new Date('2026-12-26T00:00:00Z'));
+  const graph = graphOf(map);
+  expect(graph.near.get('build-agents-mcp')?.sort()).toEqual(['build-agents', 'tool-a--server', 'tool-flisk-sh--citable', 'tool-flisk-sh--link-preview']);
+  expect(map.nodes['build-agents-mcp']?.n).toBe(3);
+  expect(graph.near.get('build-flisk')?.sort()).toEqual(['build', 'tool-flisk-sh--citable', 'tool-flisk-sh--link-preview', 'tool-flisk-sh--md2html']);
+  expect(graph.near.get('build-more')).toEqual(['build', 'tool-b--plain']);
+});
+
+test('Voto gives names and days, and never a vote, a place or a score', () => {
+  const id = '01a2b397-9074-700a-bd88-179a412e22ba', other = id.replace('01', '02');
+  const board = { sealed: true, launches: [{ listing_id: id, name: 'Kite', tagline: 'Flies', rank: 1, score: 99, votes: 12 }, { listing_id: 'nope', name: 'Bad' }, null] };
+  const old = [{ listing_id: other, name: 'Older', day: '2026-12-01' }, { listing_id: other, name: 'Pulled', day: '2026-12-26' }, { listing_id: other, name: 'Long ago', day: '2026-01-01' }];
+  const launches = readLaunches(old, [{ day: '2026-12-26', board }, { day: '2026-12-25', board: null }], '2026-12-26');
+  expect(launches).toEqual([{ listing_id: id, name: 'Kite', tagline: 'Flies', day: '2026-12-26' }, { listing_id: other, name: 'Older', day: '2026-12-01' }]);
+  expect(readLaunches({ x: 1 }, [], '2026-12-26')).toEqual([]);
+  const known = onlyNames([['sync-thing', 'tool-a--syncthing'], ['twin', 'tool-a--twin'], ['Twin', 'tool-b--twin']]);
+  const shelf = votoShelf(launches, [{ name: 'Syncthing', website_url: 'https://syncthing.net' }, { name: 'Twin', website_url: 'https://twin.example' }, { name: 'Kite', website_url: 'https://kite.example' }, { name: 'Bad', website_url: 'javascript:alert(1)' }], known);
+  expect(shelf.items.map((i) => [i.id, i.part])).toEqual([['voto-kite', 'Launched'], ['voto-older', 'Launched'], ['tool-a--syncthing', 'Listed'], ['voto-twin', 'Listed']]);
+  const { map } = buildMap({ ...src, tools: [], shelves: [shelf] }, readFeed({ items: [{ site: 'voto.flisk.si', id: 'x', people: 50 }] }), new Date('2026-12-26T00:00:00Z'));
+  expect(map.nodes['voto-kite']).toEqual({ t: 'Kite', w: 'build', a: `https://voto.flisk.si/listings/${id}`, d: 'Flies', s: '2026-12-26' });
+  expect(JSON.stringify(map)).not.toMatch(/"rank"|score|votes|"p":/);
 });

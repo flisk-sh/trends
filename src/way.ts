@@ -1,6 +1,5 @@
 // Where one can go from a point of the map. Pure. A thing always leads on to its neighbours, so the way never ends (docs/adr/0003).
 import { isThing, type MapFile, type Node, type Series, type Week } from '../scripts/map.ts';
-import type { StarsFile } from '../scripts/stars.ts';
 
 export { isThing };
 
@@ -28,8 +27,8 @@ export function waysFrom({ nodes, near }: Graph, id: string): string[] {
       if (isThing(o) && !own.has(o) && own.size <= ENOUGH) { own.add(o); ways.push(o); }
     }
   }
-  const size = (o: string) => nodes[o]?.p ?? 0, things = (o: string) => nodes[o]?.n ?? 0;
-  const sorted = ways.sort((a, b) => Number(isThing(a)) - Number(isThing(b)) || depthOf(a) - depthOf(b) || size(b) - size(a) || things(b) - things(a));
+  const size = (o: string) => nodes[o]?.p ?? 0, things = (o: string) => nodes[o]?.n ?? 0, stars = (o: string) => nodes[o]?.g ?? 0;
+  const sorted = ways.sort((a, b) => Number(isThing(a)) - Number(isThing(b)) || depthOf(a) - depthOf(b) || size(b) - size(a) || things(b) - things(a) || stars(b) - stars(a));
   return id.startsWith('about-') ? takeTurns(sorted, (o) => nodes[o]?.w ?? '') : sorted;
 }
 
@@ -79,9 +78,6 @@ export function linesOf(step: Step, ids: string[], series: Series, weeks: Week[]
   const end = Date.parse(isHour ? `${made.slice(0, 13)}:00:00Z` : `${made.slice(0, 10)}T00:00:00Z`);
   return Array.from({ length: isHour ? 48 : 30 }, (_, i) => new Date(end - ((isHour ? 47 : 29) - i) * size).toISOString().slice(0, cut)).map((at) => pick(isHour ? `${at.slice(5, 10)} ${at.slice(11)}:00` : at.slice(5), by.get(at)));
 }
-
-/** The rows of a chart of stars. */
-export const starLines = (stars: StarsFile, ids: string[], days: number): Line[] => stars.days.map((d, i) => ({ at: d.slice(5), ...Object.fromEntries(ids.map((id) => [id, stars.kinds[id]?.[i] ?? 0])) })).slice(-days);
 
 /** What is close to a topic: other topics, never single things. `top` by people and then by things, `rising` by what was gained in a week. */
 export function related(graph: Graph, id: string, weeks: Week[]): { top: string[]; rising: Change[] } {

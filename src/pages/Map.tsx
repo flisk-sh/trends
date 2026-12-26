@@ -10,13 +10,15 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { ChartBarIcon, ListBulletIcon } from '@heroicons/react/24/outline';
 import type { Params } from '../../kit/config.ts';
-import { Spark } from '../../kit/Chart.tsx';
-import { short } from '../rise.ts';
+import { Ask, usePeriod } from '../Ask.tsx';
+import { gained, saysOf, short, trackOf } from '../rise.ts';
+import { fileOf } from '../seek.ts';
+import { Topic } from './Topic.tsx';
 import { Map as Picture, type MapPoint } from '../../kit/Map.tsx';
 import { Page } from '../../kit/Page.tsx';
 import { go } from '../../kit/router.ts';
 import { Failed, LoadingRows, Missing } from '../../kit/states.tsx';
-import { load, useData } from '../data.ts';
+import { load, useData, useLines } from '../data.ts';
 import { addressOf, depthOf, isThing, labelNear, spread, stepTo, waysFrom, type Graph } from '../way.ts';
 
 const GROUP: Record<string, number | undefined> = { watch: 0, play: 1, build: 2, both: 3 };
@@ -67,6 +69,9 @@ export default function MapScreen({ params }: { params: Params }) {
   const isWide = useMediaQuery('(min-width: 1025px)');
   const [isOpen, setIsOpen] = useState<boolean | null>(null);
   const [turn, setTurn] = useState({ id, page: 0 });
+  const [period] = usePeriod();
+  const file = graph && stars && fileOf(graph, stars, id);
+  const { files, isLoading } = useLines(id === 'build' ? stars?.files ?? [] : [file]);
   const isShown = isOpen ?? isWide;
 
   if (error) return <Page title="The map"><Failed message={error} onRetry={() => void load()} /></Page>;
@@ -79,25 +84,38 @@ export default function MapScreen({ params }: { params: Params }) {
   const page = turn.id === id ? turn.page : 0;
   const { around, all } = pointsOf(graph, id, before, isPhone ? 7 : 11, page);
   const thing = isThing(id);
-  const starred = stars?.kinds[id]?.slice(-30);
+  const says = stars ? saysOf(stars, period) : '';
+  // The kinds that gain most, for the first page.
+  const top = id === 'home' && stars ? Object.entries(stars.kinds).filter(([k]) => k.split('-').length > 2 && graph.nodes[k]).map(([k, g]) => ({ k, gain: gained(trackOf(g), period) })).sort((a, b) => b.gain - a.gain).slice(0, 8) : [];
   const kind = here.w === 'play' ? 'games' : here.w === 'watch' ? 'films and videos' : here.w === 'learn' ? 'courses' : 'things';
-  const about = id === 'home' ? 'Pick anything and keep going. Every game, film and tool leads to the next one.' : here.d ?? `${here.n ?? 0} ${here.n === 1 ? kind.replace(/s$/, '').replace('films and video', 'film') : kind} in here.`;
+  const about = id === 'home' ? 'Search for something, or pick a point and keep going.' : here.d ?? `${here.n ?? 0} ${here.n === 1 ? kind.replace(/s$/, '').replace('films and video', 'film') : kind} in here.`;
   const pick = (to: string) => { if (to === '+') setTurn({ id, page: page + 1 }); else go(addressOf(to)); };
 
+  const picture = <Picture label={`What ${here.t} leads to`} mid={{ id, label: here.t, group: GROUP[here.w] }} around={around} onPick={pick} />;
+  const trail = way.length > 1 ? way.slice(0, -1).slice(isPhone ? -2 : -4).map((o) => ({ label: graph.nodes[o]?.t ?? o, to: addressOf(o) })) : undefined;
+  const open = here.a && <Button variant="primary" label={thing ? OPEN[here.w] ?? 'Open it' : `Open ${new URL(here.a).hostname}`} href={here.a} target="_blank" rel="noopener" />;
+
+  if (stars?.days.length && (file || id === 'build')) {
+    return (
+      <Page title={here.t} about={about} trail={trail} bar={<Ask graph={graph} hasTime />} actions={<>{(!thing || here.g !== undefined) && <Button label="Compare" icon={<Icon icon={ChartBarIcon} size="sm" />} href={`/time?of=stars&topics=${id === 'build' ? '' : id}`} />}{open}</>}>
+        {isLoading ? <LoadingRows label="Loading the numbers" /> : <Topic graph={graph} stars={stars} files={files} id={id} period={period} picture={picture} />}
+      </Page>
+    );
+  }
   return (
     <Page title={id === 'home' ? 'What are people into?' : here.t} about={about} isFilled
-      trail={way.length > 1 ? way.slice(0, -1).slice(isPhone ? -2 : -4).map((o) => ({ label: graph.nodes[o]?.t ?? o, to: addressOf(o) })) : undefined}
+      trail={trail} bar={<Ask graph={graph} hasTime={top.length > 0} />}
       actions={<>
         {!isShown && <Button label="Show as a list" icon={<Icon icon={ListBulletIcon} size="sm" />} onClick={() => setIsOpen(true)} />}
-        {!thing && here.w !== 'wait' && <Button label="Over time" icon={<Icon icon={ChartBarIcon} size="sm" />} href={id === 'home' ? '/time' : `/time?topics=${id}`} />}
-        {here.a && <Button variant="primary" label={thing ? OPEN[here.w] ?? 'Open it' : `Open ${new URL(here.a).hostname}`} href={here.a} target="_blank" rel="noopener" />}
+        {!thing && here.w !== 'wait' && here.w !== 'build' && <Button label="Compare" icon={<Icon icon={ChartBarIcon} size="sm" />} href={id === 'home' ? '/time' : `/time?topics=${id}`} />}
+        {open}
       </>}
       panel={{
         title: 'From here', isOpen: isShown, onClose: () => setIsOpen(false),
         children: (
           <VStack gap={5}>
-            {here.w !== 'wait' && !(thing && !/^(game|versus|course|path)-/.test(id)) && id !== 'home' && <People people={here.p} countedAt={countedAt} isThingHere={thing} />}
-            {starred && <VStack gap={2}><Heading level={3}>+{short(starred.reduce((a, b) => a + b, 0))} GitHub stars in 30 days</Heading><Spark label="Stars gained on each of 30 days" values={starred} color={2} width="100%" height={56} /><Link href={`/time?of=stars&topics=${id}`}>See it over time</Link></VStack>}
+            {here.w !== 'wait' && !/^(build-(voto|websites)|voto-)/.test(id) && !(thing && !/^(game|versus|course|path)-/.test(id)) && id !== 'home' && <People people={here.p} countedAt={countedAt} isThingHere={thing} />}
+            {top.length > 0 && <VStack gap={2}><Heading level={3}>Gained the most stars {says}</Heading><List density="compact" hasDividers>{top.map(({ k, gain }) => <ListItem key={k} label={graph.nodes[k]?.t ?? k} href={addressOf(k)} endContent={<Text type="supporting" weight="semibold" hasTabularNumbers>+{short(gain)}</Text>} />)}</List><Link href="/now">All that is trending</Link></VStack>}
             {id === 'home' && <Text color="secondary">The numbers on the map count things. People have their own number, and it shows only from 5 people on. <Link href="/how">How we count</Link></Text>}
             {NAMES.map(([world, name]) => {
               const list = all.concat(before ? [before] : []).filter((o) => graph.nodes[o]?.w === world);
@@ -105,7 +123,7 @@ export default function MapScreen({ params }: { params: Params }) {
                 <VStack key={world} gap={2}>
                   <Heading level={3}>{name}</Heading>
                   <List density="compact" hasDividers>
-                    {list.slice(0, LISTED).map((o) => <ListItem key={o} label={graph.nodes[o]?.t ?? o} href={addressOf(o)} endContent={graph.nodes[o]?.n ? <Text type="supporting" color="secondary" hasTabularNumbers>{graph.nodes[o]?.n}</Text> : undefined} />)}
+                    {list.slice(0, LISTED).map((o) => <ListItem key={o} label={graph.nodes[o]?.t ?? o} href={addressOf(o)} endContent={graph.nodes[o]?.n || graph.nodes[o]?.g ? <Text type="supporting" color="secondary" hasTabularNumbers>{graph.nodes[o]?.n ?? `${short(graph.nodes[o]?.g ?? 0)} stars`}</Text> : undefined} />)}
                   </List>
                   {list.length > LISTED && <Text type="supporting" color="secondary">{list.length - LISTED} more on the map</Text>}
                 </VStack>
@@ -114,7 +132,7 @@ export default function MapScreen({ params }: { params: Params }) {
           </VStack>
         ),
       }}>
-      <Picture label={`What ${here.t} leads to`} mid={{ id, label: here.t, group: GROUP[here.w] }} around={around} onPick={pick} />
+      {picture}
     </Page>
   );
 }

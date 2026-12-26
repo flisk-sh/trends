@@ -14,11 +14,11 @@ export default definePortal({
   hasNoSignIn: true,
   menu: [
     { title: 'Trends', isTitleHidden: true, items: [
-      { label: 'The map', to: '/', icon: MapIcon, picture: 'maps' },
+      { label: 'Explore', to: '/', icon: MapIcon, picture: 'maps' },
       { label: 'The race', to: '/race', icon: TrophyIcon, picture: 'grow' },
       { label: 'Trending now', to: '/now', icon: FireIcon, picture: 'trends' },
       { label: 'What is new', to: '/new', icon: SparklesIcon, picture: 'studio' },
-      { label: 'Over time', to: '/time', icon: ArrowTrendingUpIcon, picture: 'cilytics' },
+      { label: 'Compare', to: '/time', icon: ArrowTrendingUpIcon, picture: 'cilytics' },
       { label: 'How we count', to: '/how', icon: QuestionMarkCircleIcon, picture: 'library' },
     ] },
     { title: 'Start from', items: [
@@ -29,12 +29,12 @@ export default definePortal({
     ] },
   ],
   screens: [
-    { path: '/', title: 'The map', page: MapScreen, words: ['home', 'topics', 'mind map'] },
+    { path: '/', title: 'Explore', page: MapScreen, words: ['home', 'map', 'search', 'topics', 'mind map'] },
     { path: '/on/:id', title: 'The map', page: MapScreen },
     { path: '/race', title: 'The race', page: lazy(() => import('./src/pages/Race.tsx')), words: ['week', 'rank', 'stars', 'lead'] },
     { path: '/now', title: 'Trending now', page: lazy(() => import('./src/pages/Now.tsx')), words: ['hot', 'stars', 'products', 'table', 'download'] },
     { path: '/new', title: 'What is new', page: lazy(() => import('./src/pages/New.tsx')), words: ['latest', 'added', 'months'] },
-    { path: '/time', title: 'Over time', page: lazy(() => import('./src/pages/Time.tsx')), words: ['trends', 'chart', 'compare', 'hours', 'days', 'rising', 'falling'] },
+    { path: '/time', title: 'Compare', page: lazy(() => import('./src/pages/Time.tsx')), words: ['trends', 'chart', 'over time', 'year', 'hours', 'days', 'rising', 'falling'] },
     { path: '/how', title: 'How we count', page: lazy(() => import('./src/pages/How.tsx')), words: ['privacy', 'sources', 'people'] },
   ],
   links: [

@@ -14,19 +14,19 @@ const RULES = [
   ['Not if you say no', 'When your browser sends Do Not Track or Global Privacy Control, you are in no number here.'],
   ['Nothing about you', 'No name, no place, no device and no list of visits. We never show how many people opened one film, or one product of somebody else.'],
   ['Some things stay out', 'Films about health, politics, religion, war or crime, and games for adults.'],
-  ['Stars are not people', 'The race and Trending now show GitHub stars, which everybody can see on GitHub. They are never added to people.'],
+  ['Stars are not people', 'Charts of tools show GitHub stars, which everybody can see on GitHub. They come once a day, since November 16, 2026, and are never added to people.'],
   ['Without robots', 'Visits that we know come from scrapers are left out.'],
 ] as const;
 
 const SITES = [
   ['Games', 'play', 'Every game has a kind and a subject.'],
   ['Videos', 'watch', 'The films that we picked are counted. Others are on the map without a number.'],
-  ['Ranker', 'build', 'Its products are counted by kind, never by name: a product can belong to one person.'],
+  ['Ranker', 'build', 'All its products are on the map, with their GitHub stars. People are counted by kind, never by product: a product can belong to one person.'],
   ['Flisk Tools', 'build', 'Tools and agent skills, counted by category.'],
   ['Command Comparer', 'build', 'Its comparisons, and the tools in them.'],
   ['Flisk Learn', 'learn', 'Courses and paths.'],
   ['Websites', '-', 'On the map without a number. All of them are on one page, so we cannot tell what people looked at.'],
-  ['Voto', '', 'Not counted. A launch day on Voto is secret until it ends, and visits would give it away.'],
+  ['Voto', '-', 'Its products are on the map, and a launch from the morning of its day. Never a vote, a place or a number of visits: a launch day is secret until it ends.'],
   ['Library', '', 'Not counted yet.'],
   ['Maps', '', 'Not counted yet.'],
   ['Search', '', 'Not counted yet.'],

@@ -1,10 +1,11 @@
 // Stars from Ranker, the race and the tables (scripts/stars.ts, src/rise.ts, docs/adr/0005).
 import { expect, test } from 'bun:test';
 import type { MapFile } from '../scripts/map.ts';
-import { firstRealDay, newest, NO_STARS, readStars } from '../scripts/stars.ts';
+import { firstRealDay, newest, NO_STARS, readLines, readStars } from '../scripts/stars.ts';
 import { months } from '../src/pages/New.tsx';
-import { change, csv, headline, kindsOf, laps, short, starChanges, tables } from '../src/rise.ts';
-import { starLines } from '../src/way.ts';
+import { change, csv, gained, gainedBefore, headline, kindsOf, laps, rowsOf, saysOf, short, starChanges, tables, trackOf } from '../src/rise.ts';
+import { fileOf, seek, trackFor } from '../src/seek.ts';
+import { graphOf } from '../src/way.ts';
 
 const node = (t: string) => ({ t, w: 'build' as const });
 const map: MapFile = { made: '2026-12-26T00:00:00Z', links: [], nodes: { 'build-agents': node('AI agents'), 'build-agents-mcp': node('MCP servers'), 'build-agents-skills': node('Skills'), 'build-apps': node('Apps'), 'build-apps-work': node('Notes and work'), 'tool-acme--kit': node('kit') } };
@@ -50,13 +51,14 @@ test('kinds are compared with the same time before', () => {
   expect(starChanges(stars).down.map((c) => c.id)).toEqual(['build-agents-skills']);
   expect([change(35, 7), change(7, 14), change(5, 0), change(0, 0), change(9000, 1)]).toEqual(['+400%', '-50%', 'new', '0%', 'over 10x']);
   expect([short(999), short(1200), short(24758), short(2_100_000)]).toEqual(['999', '1.2k', '25k', '2.1M']);
-  expect(starLines(stars, ['build-apps'], 2)).toEqual([{ at: '12-25', 'build-apps': 4 }, { at: '12-26', 'build-apps': 4 }]);
+  // Not enough days to know the month before, so nothing is said about it.
+  expect(kindsOf(stars, 'month', false)[0]?.before).toBeUndefined();
 });
 
 test('a downloaded table opens as text and never as a formula', () => {
   expect(csv([['=HYPERLINK("x")', 'a,b', 7]])).toBe('"\'=HYPERLINK(""x"")","a,b",7\r\n');
   const files = tables(stars, (id) => map.nodes[id]?.t ?? id);
-  expect(Object.keys(files)).toHaveLength(6);
+  expect(Object.keys(files)).toHaveLength(8);
   expect(files['products-week.csv']?.split('\r\n')[1]).toStartWith('unknown,');
 });
 
@@ -68,4 +70,51 @@ test('what is new comes newest first and falls in its month', () => {
   expect(rows).toHaveLength(12);
   expect(rows[0]).toEqual({ at: 'Jan', film: 1, game: 0, site: 0 } as object as (typeof rows)[number]);
   expect(rows[11]).toEqual({ at: 'Dec', film: 0, game: 1, site: 0 } as object as (typeof rows)[number]);
+});
+
+const steady = (n: number, v: number) => Array<number>(n).fill(v);
+test('a day, a week, a month and a year of the same thing', () => {
+  const t = trackOf([...steady(33, 1), ...steady(7, 2)]);
+  expect([t.d.length, t.w]).toEqual([30, [7, 7, 7, 7, 14]]);
+  expect((['day', 'week', 'month', 'year'] as const).map((p) => gained(t, p))).toEqual([2, 14, 37, 42]);
+  expect([gainedBefore(t, 'day'), gainedBefore(t, 'week'), gainedBefore(t, 'month'), gainedBefore({ d: [1, 2, 3], w: [] }, 'week')]).toEqual([2, 7, undefined, undefined]);
+  expect(rowsOf({ a: t }, 'day', '2026-12-26')).toEqual([{ at: 'The day before', a: 2 }, { at: 'Dec 26', a: 2 }]);
+  expect(rowsOf({ a: t }, 'week', '2026-12-26')).toHaveLength(7);
+  expect(rowsOf({ a: t }, 'year', '2026-12-26').map((r) => r.at)).toEqual(['Nov 28', 'Dec 5', 'Dec 12', 'Dec 19', 'Dec 26']);
+  // Something newer has a gap before it, not a zero.
+  expect(rowsOf({ a: t, b: { d: [9], w: [] } }, 'week', '2026-12-26').map((r) => r.b)).toEqual([...Array<undefined>(6), 9] as number[]);
+  expect(rowsOf({}, 'year', '2026-12-26')).toEqual([]);
+});
+
+test('a year that is not full says since when', () => {
+  expect(saysOf(stars, 'year')).toBe('since Dec 6');
+  // Only whole weeks are in the chart and in the sum of a year.
+  const part = { ...stars, days: stars.days.slice(1) };
+  expect([saysOf(part, 'year'), saysOf(part, 'year', false)]).toEqual(['since Dec 13', 'since Dec 7']);
+  expect(saysOf(stars, 'week')).toBe('in 7 days');
+});
+
+test('every product has a line in the file of its kind, also without a kind, and nothing else gets in', () => {
+  const nodes = { ...map.nodes, 'build-more': node('More tools'), 'tool-b--plain': node('plain'), 'build-devtools': node('Dev tools') };
+  const links: [string, string][] = [['build-devtools', 'tool-acme--kit'], ['build-agents-mcp', 'tool-acme--kit'], ['build-more', 'tool-b--plain']];
+  const full: MapFile = { ...map, nodes, links };
+  const files = readLines({ day: '2026-12-26', products: { 'acme/kit': { s: 900, d: [1, 2], w: [] }, 'b/plain': { s: 5, d: [3], w: [] }, 'x/unknown': { s: 1, d: [], w: [] }, 'acme/kit2': { s: -1, d: 'x' } } }, full);
+  expect(Object.fromEntries(Object.entries(files).map(([k, f]) => [k, Object.keys(f.products)]))).toEqual({ 'build-agents': ['tool-acme--kit'], 'build-more': ['tool-b--plain'] });
+  expect(full.nodes['tool-acme--kit']?.g).toBe(900);
+  const graph = graphOf(full), all = { ...stars, files: Object.keys(files) };
+  expect([fileOf(graph, all, 'tool-acme--kit'), fileOf(graph, all, 'build-agents-mcp'), fileOf(graph, all, 'build-apps')]).toEqual(['build-agents', 'build-agents', undefined]);
+  expect(trackFor(all, files, 'tool-acme--kit')?.d).toEqual([1, 2]);
+  expect(trackFor(all, files, 'build-more')?.d).toEqual([3]);
+  expect(trackFor(all, files, 'build')?.d.at(-1)).toBe(10);
+  expect(trackFor(all, files, 'tool-nobody--knows')).toBeUndefined();
+  for (const bad of [null, {}, { day: 'today', products: {} }, { day: '2026-12-26' }]) expect(readLines(bad, full)).toEqual({});
+});
+
+test('search finds a topic before a product, a product by its owner, and the larger one first', () => {
+  const nodes = { ...map.nodes, 'tool-a--mcp-small': { ...node('mcp-small'), g: 5 }, 'tool-b--mcp-large': { ...node('mcp-large'), g: 5000 }, 'tool-deepseek-ai--v3': { ...node('V3'), g: 9 } };
+  const graph = graphOf({ ...map, nodes });
+  expect(seek(graph, 'MCP')).toEqual(['build-agents-mcp', 'tool-b--mcp-large', 'tool-a--mcp-small']);
+  expect(seek(graph, 'deepseek v3')).toEqual(['tool-deepseek-ai--v3']);
+  expect(seek(graph, '  ')).toEqual([]);
+  expect(seek(graph, 'mcp', 1, (id) => id.startsWith('tool-'))).toEqual(['tool-b--mcp-large']);
 });
