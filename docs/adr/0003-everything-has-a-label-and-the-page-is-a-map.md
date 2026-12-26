@@ -60,3 +60,4 @@ They start from words that people typed, and the way down ends after one to thre
 - Astryx has no map, so it becomes one new part of the kit in [flisk-sh/portal-template](https://github.com/flisk-sh/portal-template), like the chart, before the page is built.
 - A new site can join by labelling its things and adding lines to the subjects.
 - About a fifth of Ranker's products have no kind and are not on the map.
+- **The ids are used outside of this site.** Flisk Ads reads `/data/history.json` and knows `play-<group>-<kind>`, `how-`, `about-`, `watch-<top>-<part>`. They come from the labels, so a renamed label in Games or Videos is a new id: tell flisk-sh/ads when one changes. A new label breaks nothing.
