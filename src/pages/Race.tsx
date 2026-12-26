@@ -57,7 +57,7 @@ export default function Race() {
 
   const order = Object.keys(lap.places).sort((a, b) => (lap.places[a] ?? 0) - (lap.places[b] ?? 0));
   // Colours stay with a kind while the weeks change.
-  const fixed = Object.keys(all[last]?.places ?? {}).sort();
+  const fixed = Object.keys(all[last]?.places ?? {}).sort((a, b) => (a < b ? -1 : 1));
   const shown = all.slice(isPhone ? Math.max(0, at - 4) : 0, at + 1);
   return (
     <Page title={says.title} about={says.text}
