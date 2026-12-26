@@ -1,4 +1,4 @@
-// The files that a deploy makes once a day (scripts/collect.ts). Read once, then shared by all screens.
+// The files that a deploy makes a few times a day (scripts/collect.ts). Read once, then shared by all screens.
 import { useSyncExternalStore } from 'react';
 import type { MapFile, Series, Week } from '../scripts/map.ts';
 import { graphOf, type Graph } from './way.ts';

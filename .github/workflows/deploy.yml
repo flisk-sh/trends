@@ -1,6 +1,6 @@
 name: Deploy
 
-# trends.flisk.si deploys on every push to main, and every three hours for new numbers: the build reads our catalogues and Flisk Analytics
+# trends.flisk.si deploys on every push to main, and a few times a day for new numbers. GitHub starts scheduled runs late and skips some, so the page says when it was made: the build reads our catalogues and Flisk Analytics
 # (docs/adr/0002). The steps are shared: flisk-sh/.github deploy-worker.yml. flisk-sh/secrets makes and replaces
 # CLOUDFLARE_API_TOKEN, and starts this after it stores a new one.
 on:
