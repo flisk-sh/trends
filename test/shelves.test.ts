@@ -75,7 +75,7 @@ test('the history has no single thing, and every new point leads on', () => {
   expect(Object.keys(weekOf(map).people).sort()).toEqual(['build', 'build-compare', 'learn', 'learn-courses']);
   const graph = graphOf(map);
   // This example has no games and no films, so Play and Watch lead nowhere here.
-  for (const [id, n] of Object.entries(graph.nodes)) if (n.w !== 'wait' && !['home', 'play', 'watch'].includes(id)) expect([id, waysFrom(graph, id).length > 0]).toEqual([id, true]);
+  for (const id of Object.keys(graph.nodes)) if (!['home', 'play', 'watch'].includes(id)) expect([id, waysFrom(graph, id).length > 0]).toEqual([id, true]);
 });
 
 test('our own MCP servers are in our shelf and with all MCP servers, and a tool without a kind is still there', () => {

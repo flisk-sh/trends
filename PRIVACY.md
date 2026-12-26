@@ -7,9 +7,10 @@ What trends.flisk.si knows and keeps. This page is kept by hand: change it when 
 - **Things of our own catalogues**: games, films, products, tools, agent skills, comparisons, courses and websites, from games, videos, ranker, tools, cmd, learn and websites.flisk.si, with the labels that those sites give them. All of it is public there.
 - **Numbers of people.** How many different people opened a game, or something with a certain label, in 7 days. A number shows only from 5 people on. We never show how many people opened one film, or one product, tool, skill or website.
 
+- **Topics of Search, Maps and Library.** Those sites turn a search, an opened place or an article into one general word from a list, such as "space" or "museum", or into nothing. Only that word leaves them. A number shows when at least 5 different people met a word on one day. What people type, the name of a place and the title of an article never come here ([ADR 0007](docs/adr/0007-search-maps-and-library-count-one-topic-from-a-list.md)).
 - **GitHub stars** of the products on Ranker, by day. GitHub shows them to everybody. They have nothing to do with visits to Flisk.
 
-The numbers of people come from a public list of Flisk Analytics, which holds only a thing of these catalogues and a number of people from 5 on. Where the address of a thing has somebody's name in it, the list has a code instead. It has no searches, names, places, devices or visits. People whose browser sends Do Not Track or Global Privacy Control are in no number. [What Flisk Analytics keeps](https://github.com/flisk-sh/analytics/blob/main/PRIVACY.md).
+The numbers of people come from a public list of Flisk Analytics, which holds only a thing of these catalogues and a number of people from 5 on. Where the address of a thing has somebody's name in it, the list has a code instead. It has no search words, names, places, devices or visits. People whose browser sends Do Not Track or Global Privacy Control are in no number. [What Flisk Analytics keeps](https://github.com/flisk-sh/analytics/blob/main/PRIVACY.md).
 
 ## What this site keeps
 

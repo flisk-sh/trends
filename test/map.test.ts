@@ -2,6 +2,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import portal from '../portal.config.tsx';
+import { check } from '../scripts/safety.ts';
 import { buildMap, KEEP_DAYS, MIN_PEOPLE, readFeed, remember, weekOf, type Film, type Sources } from '../scripts/map.ts';
 import { changes, graphOf, isThing, linesOf, madeAt, related, spread, stepTo, takeTurns, waysFrom } from '../src/way.ts';
 
@@ -80,7 +81,7 @@ test('the history has labels and never a single thing, and forgets after 90 days
 const graph = graphOf(buildMap(src, none, now).map);
 
 test('the way never ends: every point that is not waiting leads to another one', () => {
-  for (const [id, n] of Object.entries(graph.nodes)) if (n.w !== 'wait' && id !== 'home') expect([id, waysFrom(graph, id).length > 0]).toEqual([id, true]);
+  for (const id of Object.keys(graph.nodes)) if (id !== 'home') expect([id, waysFrom(graph, id).length > 0]).toEqual([id, true]);
   expect(waysFrom(graph, 'game-fruit')).toEqual(['play-puzzle-merge', 'about-food', 'made-claude-opus-5-6', 'game-hex']);
   expect(waysFrom(graph, 'about-food')).toContain('watch-life-food');
 });
@@ -144,4 +145,32 @@ test('a page view costs no Worker request: nobody signs in, and only the health 
   expect(portal.hasNoSignIn).toBe(true);
   expect(readFileSync('wrangler.toml', 'utf8')).toContain('run_worker_first = ["/healthz"]');
   expect(readFileSync('PRIVACY.md', 'utf8')).not.toContain('__Host-');
+});
+
+test('the whole way: what Analytics gives after five people came is on the map', () => {
+  // The same file is the expected answer of a test in flisk-sh/analytics, which sends the messages of five people through its Worker.
+  const list = JSON.parse(readFileSync('test/feed.json', 'utf8')) as object;
+  const { map, series } = buildMap({ ...src, games: [{ id: 'koi-pond', title: 'Koi Pond', description: 'Fish.', kind: 'puzzle/merge' }] }, readFeed(list), now);
+  expect(['game-koi-pond', 'play', 'search-space', 'go-museum', 'read-animals'].map((id) => map.nodes[id]?.p)).toEqual([5, 5, 5, 5, 5]);
+  expect(series.day[0]?.people).toMatchObject({ 'search-space': 5, 'go-museum': 5, 'read-animals': 5, 'game-koi-pond': 5 });
+  // No number for a whole site of topics, none added to a subject, and none in the days that count a week.
+  expect([map.nodes.search?.p, map.nodes.go?.p, map.nodes.read?.p, map.nodes['about-space']?.p]).toEqual([undefined, undefined, undefined, undefined]);
+  expect(Object.keys(weekOf(map).people).filter((id) => /^(search|go|read)/.test(id))).toEqual([]);
+});
+
+test('a topic that is not in our list, or that four people met, does not get in', () => {
+  const bad = feed([{ site: 'search.flisk.si', id: 'jane doe', people: 50 }, { site: 'search.flisk.si', id: 'constructor', people: 50 }, { site: 'search.flisk.si', id: 'museum', people: 50 }, { site: 'maps.flisk.si', id: 'hospital', people: 50 }, { site: 'library.flisk.si', id: 'music', people: 4 }], [{ site: 'search.flisk.si', people: 90 }]);
+  expect(bad.items).toEqual([]);
+  const { map } = buildMap(src, bad, now);
+  expect(Object.values(map.nodes).filter((n) => n.w === 'topic' && n.p)).toEqual([]);
+  expect(JSON.stringify(map)).not.toMatch(/jane|hospital/);
+});
+
+test('every topic has a safe name and a way on, and stands next to its subject', () => {
+  const { map } = buildMap(src, none, now), graph = graphOf(map);
+  const topics = Object.entries(map.nodes).filter(([, n]) => n.w === 'topic');
+  expect(topics).toHaveLength(3 + 23 + 23 + 28);
+  for (const [, n] of topics) expect(check(n.t).ok).toBe(true);
+  expect(graph.near.get('about-food')).toContain('search-food');
+  expect(graph.near.get('about-food')).toContain('go-cafe');
 });

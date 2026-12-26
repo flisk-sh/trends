@@ -9,8 +9,8 @@ import { useData } from '../data.ts';
 import { madeAt } from '../way.ts';
 
 const RULES = [
-  ['Never what you type', 'Searches are not kept and not counted, not even common ones.'],
-  ['From 5 people on', 'Different people, not clicks. Below that there is no number.'],
+  ['Never what you type', 'Search turns your search into one general word from a list, such as Food, or into nothing. Only that word leaves the page. Maps does it with the kind of a place, and Library with the kind of an article.'],
+  ['From 5 people on', 'Different people, not clicks. Below that there is no number. For Search, Maps and Library they have to come on one day.'],
   ['Not if you say no', 'When your browser sends Do Not Track or Global Privacy Control, you are in no number here.'],
   ['Nothing about you', 'No name, no place, no device and no list of visits. We never show how many people opened one film, or one product of somebody else.'],
   ['Some things stay out', 'Films about health, politics, religion, war or crime, and games for adults.'],
@@ -27,9 +27,9 @@ const SITES = [
   ['Flisk Learn', 'learn', 'Courses and paths.'],
   ['Websites', '-', 'On the map without a number. All of them are on one page, so we cannot tell what people looked at.'],
   ['Voto', '-', 'Its products are on the map, and a launch from the morning of its day. Never a vote, a place or a number of visits: a launch day is secret until it ends.'],
-  ['Library', '', 'Not counted yet.'],
-  ['Maps', '', 'Not counted yet.'],
-  ['Search', '', 'Not counted yet.'],
+  ['Search', 'search', 'One word for a search, such as Space. Health, religion, politics and the like give nothing.'],
+  ['Maps', 'go', 'The kind of a place, such as Museum. Never which one or where. A doctor, a church or a school gives nothing.'],
+  ['Library', 'read', 'What an article is about, such as Animals. An article about a person gives nothing.'],
 ] as const;
 
 export default function How() {
@@ -43,8 +43,9 @@ export default function How() {
           <List hasDividers>
             {SITES.map(([name, id, text]) => {
               const node = graph?.nodes[id];
-              const state = id && id !== '-' ? (node?.p ? 'Counted' : 'Not enough people yet') : id ? 'On the map' : 'Not counted';
-              return <ListItem key={name} label={name} description={text} endContent={<HStack gap={2} vAlign="center"><StatusDot variant={node?.p ? 'success' : id ? 'accent' : 'neutral'} label={state} /><Text type="supporting" color="secondary">{state}</Text></HStack>} />;
+              const isCounted = node?.p ?? Object.entries(graph?.nodes ?? {}).some(([o, n]) => id && n.w === 'topic' && o.startsWith(`${id}-`) && n.p);
+              const state = id && id !== '-' ? (isCounted ? 'Counted' : 'Not enough people yet') : id ? 'On the map' : 'Not counted';
+              return <ListItem key={name} label={name} description={text} endContent={<HStack gap={2} vAlign="center"><StatusDot variant={isCounted ? 'success' : id ? 'accent' : 'neutral'} label={state} /><Text type="supporting" color="secondary">{state}</Text></HStack>} />;
             })}
           </List>
         </VStack>

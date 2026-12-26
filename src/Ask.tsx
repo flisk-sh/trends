@@ -9,7 +9,7 @@ import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { go, useRoute } from '../kit/router.ts';
 import { isPeriod, short, WHEN, type Period } from './rise.ts';
 import { seek } from './seek.ts';
-import { addressOf, isThing, type Graph } from './way.ts';
+import { addressOf, isThing, wordFor, type Graph } from './way.ts';
 
 /** What a point is, for a list of found ones. */
 export function whatIs(graph: Graph, id: string): string {
@@ -19,6 +19,7 @@ export function whatIs(graph: Graph, id: string): string {
   const owner = /^By (\S+), on GitHub/.exec(n.d ?? '')?.[1];
   if (n.g !== undefined) return [owner, `${short(n.g)} stars`].filter(Boolean).join(', ');
   if (isThing(id)) return { play: 'Game', watch: 'Film', learn: 'Course' }[n.w as string] ?? 'Tool';
+  if (n.w === 'topic') return wordFor(graph.nodes, id) ?? '';
   return `${n.n ?? 0} ${{ play: 'games', watch: 'films', learn: 'courses', build: 'tools' }[n.w as string] ?? 'things'}`;
 }
 export const found = (graph: Graph, words: string, only?: (id: string) => boolean): SearchableItem[] => seek(graph, words, 12, only).map((id) => ({ id, label: graph.nodes[id]?.t ?? id, auxiliaryData: whatIs(graph, id) }));

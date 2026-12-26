@@ -12,7 +12,7 @@ export function graphOf({ made, nodes, links }: MapFile): Graph {
 }
 
 export const addressOf = (id: string) => (id === 'home' ? '/' : `/on/${id}`);
-const isPart = (id: string) => /^(play|watch|build|learn)-/.test(id);
+const isPart = (id: string) => /^(play|watch|build|learn|search|read|go)-/.test(id);
 /** 0 the middle, 1 Play, 2 Puzzle, 3 Merge, 4 a game or a subject. */
 export const depthOf = (id: string) => (id === 'home' ? 0 : isThing(id) || /^(about|how|made)-/.test(id) ? 4 : Math.min(3, id.split('-').length));
 
@@ -59,10 +59,13 @@ export function stepTo(way: string[], to: string): string[] {
 }
 
 const SITE_WORD: Partial<Record<Node['w'], string>> = { play: 'Games', watch: 'Films', build: 'Tools', learn: 'Courses' };
+const TOPIC_WORD: Record<string, string> = { search: 'Searches', read: 'Articles', go: 'Places' };
+/** "Searches" for a topic of Search, "Games" for one of our games. */
+export const wordFor = (nodes: Record<string, Node>, id: string) => TOPIC_WORD[id.split('-')[0] ?? ''] ?? SITE_WORD[nodes[id]?.w ?? 'home'];
 /** Next to a subject, "Food" of the films says that it is of the films. */
 export const labelNear = (nodes: Graph['nodes'], id: string, middle: string) => {
   const n = nodes[id];
-  const word = n && nodes[middle]?.w === 'both' && !isThing(id) ? SITE_WORD[n.w] : undefined;
+  const word = n && nodes[middle]?.w === 'both' && !isThing(id) ? wordFor(nodes, id) : undefined;
   return word ? `${word}: ${n?.t}` : n?.t ?? id;
 };
 
@@ -89,7 +92,7 @@ export function related(graph: Graph, id: string, weeks: Week[]): { top: string[
     for (const x of graph.near.get(o) ?? []) if (!isThing(x) && x !== 'home' && x !== id && (isThing(o) || depthOf(o) < depthOf(id))) near.add(x);
   }
   const of = (o: string) => graph.nodes[o];
-  const top = [...near].filter((o) => of(o)?.w !== 'wait').sort((a, b) => (of(b)?.p ?? 0) - (of(a)?.p ?? 0) || (of(b)?.n ?? 0) - (of(a)?.n ?? 0) || (a < b ? -1 : 1));
+  const top = [...near].filter((o) => !['search', 'read', 'go'].includes(o)).sort((a, b) => (of(b)?.p ?? 0) - (of(a)?.p ?? 0) || (of(b)?.n ?? 0) - (of(a)?.n ?? 0) || (a < b ? -1 : 1));
   return { top, rising: (changes(weeks)?.up ?? []).filter((c) => near.has(c.id)) };
 }
 

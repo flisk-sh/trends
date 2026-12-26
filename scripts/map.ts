@@ -2,14 +2,14 @@
 import { codeOf } from './code.ts';
 import { check, mayShowRepo } from './safety.ts';
 import { slug, toolId, type Shelf } from './shelves.ts';
-import { FILM, HOLD_BACK, SUBJECTS, TOOL } from './subjects.ts';
+import { ASKED, FILM, HOLD_BACK, PLACE, PLACES, SUBJECTS, TOOL } from './subjects.ts';
 
 /** Never below 5 (docs/adr/0001); a test holds it. */
 export const MIN_PEOPLE = 5;
 export const KEEP_DAYS = 90;
 
-export type World = 'home' | 'play' | 'watch' | 'build' | 'learn' | 'both' | 'wait';
-/** t: label, w: world, a: address of the thing itself, d: a sentence about it, n: things behind it, p: people in 7 days (from 5 on), s: the day it came, g: its GitHub stars */
+export type World = 'home' | 'play' | 'watch' | 'build' | 'learn' | 'both' | 'topic';
+/** t: label, w: world, a: address of the thing itself, d: a sentence about it, n: things behind it, p: people in 7 days (from 5 on; for a topic of Search, Maps or Library on its busiest day of the 7), s: the day it came, g: its GitHub stars */
 export interface Node { t: string; w: World; a?: string; d?: string; n?: number; p?: number; s?: string; g?: number }
 export interface MapFile { made: string; nodes: Record<string, Node>; links: [string, string][] }
 
@@ -33,11 +33,17 @@ const GAMES = 'games.flisk.si', VIDEOS = 'videos.flisk.si', RANKER = 'ranker.fli
 const WHOLE: Record<string, string> = { [GAMES]: 'play', [VIDEOS]: 'watch', [RANKER]: 'build', 'tools.flisk.si': 'build', 'cmd.flisk.si': 'build', 'learn.flisk.si': 'learn' };
 /** The products without a kind. */
 export const MORE = 'build-more';
+/** The sites that only say a topic, and where their topics hang (docs/adr/0007). They have no number for the whole site. */
+const TOPIC_SITES: Record<string, { at: 'search' | 'read' | 'go'; names: Record<string, string>; says: (name: string) => string; about: (id: string) => string | undefined }> = {
+  'search.flisk.si': { at: 'search', names: ASKED, says: (t) => `Searches about ${t === 'AI' ? t : t.toLowerCase()}.`, about: (id) => id },
+  'library.flisk.si': { at: 'read', names: ASKED, says: (t) => `Articles about ${t === 'AI' ? t : t.toLowerCase()}.`, about: (id) => id },
+  'maps.flisk.si': { at: 'go', names: PLACES, says: () => 'Places of this kind that people opened. Never which one or where.', about: (id) => PLACE[id] },
+};
 const WORLDS = new Set(Object.values(WHOLE));
 
 /** Only numbers from 5 on and only our own sites, even if the other side let more through. */
 export function readFeed(raw: unknown): Feed {
-  const list = (x: unknown) => (Array.isArray(x) ? x : []).filter((i): i is { site: string; id: string; people: number } => Boolean(i) && Object.hasOwn(WHOLE, i.site) && Number.isInteger(i.people) && i.people >= MIN_PEOPLE);
+  const list = (x: unknown) => (Array.isArray(x) ? x : []).filter((i): i is { site: string; id: string; people: number } => Boolean(i) && (Object.hasOwn(WHOLE, i.site) || (Object.hasOwn(TOPIC_SITES, i.site) && Object.hasOwn(TOPIC_SITES[i.site]?.names ?? {}, i.id))) && Number.isInteger(i.people) && i.people >= MIN_PEOPLE);
   const r = (raw ?? {}) as { at?: unknown; items?: unknown; totals?: unknown; byHour?: unknown; byDay?: unknown };
   const times = (x: unknown, shape: RegExp) => list(x).flatMap((i) => { const { at } = i as Partial<Time>; return typeof i.id === 'string' && typeof at === 'string' && shape.test(at) ? [{ site: i.site, id: i.id, at, people: i.people }] : []; });
   return {
@@ -62,11 +68,11 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; s
 
   add('home', { t: 'Flisk', w: 'home' });
   add('build', { t: 'Build', w: 'build', a: 'https://ranker.flisk.si/' });
-  add('read', { t: 'Read', w: 'wait', a: 'https://library.flisk.si/', d: 'Library is not counted yet. An article will take its subject from Wikipedia.' });
+  add('read', { t: 'Read', w: 'topic', a: 'https://library.flisk.si/', d: 'What articles people read are about. Never which article.' });
   add('watch', { t: 'Watch', w: 'watch', a: 'https://videos.flisk.si/' });
-  add('go', { t: 'Go', w: 'wait', a: 'https://maps.flisk.si/', d: 'Maps is not counted yet. A place will be a city and a kind of place, never an address.' });
+  add('go', { t: 'Go', w: 'topic', a: 'https://maps.flisk.si/', d: 'What kinds of places people open. Never which place, and never where.' });
   add('play', { t: 'Play', w: 'play', a: 'https://games.flisk.si/' });
-  add('search', { t: 'Search', w: 'wait', a: 'https://search.flisk.si/', d: 'Search is not counted yet. We do not keep what people type. A search will count only when it matches something on this map.' });
+  add('search', { t: 'Search', w: 'topic', a: 'https://search.flisk.si/', d: 'What people search for, as one general word. What they type never leaves the page.' });
   for (const id of ['build', 'read', 'watch', 'go', 'play', 'search']) link('home', id);
   if (src.shelves?.some((s) => s.world === 'learn')) { add('learn', { t: 'Learn', w: 'learn', a: 'https://learn.flisk.si/' }); link('home', 'learn'); }
 
@@ -159,6 +165,14 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; s
 
   for (const i of (src.shelves ?? []).flatMap((s) => s.items)) if (i.also && nodes[i.id] && nodes[i.also]) { link(i.also, i.id); put(i.id, [i.also]); }
 
+  for (const [site, { at, names, says, about }] of Object.entries(TOPIC_SITES)) for (const [key, t] of Object.entries(names)) {
+    const n = seen.get(`${site} ${key}`), id = add(`${at}-${key}`, { t, w: 'topic', d: says(t), ...(n && { p: n }) }), near = `about-${about(key)}`;
+    link(at, id);
+    // Next to its subject, when something else on the map is about that too. Its number is not added to it.
+    if (nodes[near]) link(near, id);
+    pointsOf.set(`${site} ${key}`, [id]);
+  }
+
   for (const [id, set] of things) { const n = nodes[id]; if (n) n.n = set.size; }
   for (const [id, n] of people) { const node = nodes[id]; if (node && n >= MIN_PEOPLE) node.p = n; }
   // For a whole site Analytics counted each person once, which is better than adding up.
@@ -179,9 +193,10 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; s
 
 export const isThing = (id: string) => /^(game|film|tool|skill|site|versus|course|path|voto)-/.test(id);
 
-/** One line of history: the people of each label on one day. Things by name are not kept, only labels. */
+/** One line of history: the people of each label on one day. Things by name are not kept, only labels. A topic of Search, Maps or Library
+ *  is counted for one day and not for seven, so it is not in the same line. */
 export function weekOf(map: MapFile): Week {
-  return { day: map.made.slice(0, 10), people: Object.fromEntries(Object.entries(map.nodes).flatMap(([id, n]) => (n.p && !isThing(id) ? [[id, n.p]] : []))) };
+  return { day: map.made.slice(0, 10), people: Object.fromEntries(Object.entries(map.nodes).flatMap(([id, n]) => (n.p && n.w !== 'topic' && !isThing(id) ? [[id, n.p]] : []))) };
 }
 
 /** The days of the last 90, one for each day. Anything that does not have the right shape is dropped. */

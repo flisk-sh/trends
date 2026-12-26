@@ -8,7 +8,7 @@ export function seek(graph: Graph, words: string, most = 12, only: (id: string) 
   const asked = words.toLowerCase().trim().split(/\s+/).filter(Boolean);
   if (!asked.length) return [];
   return Object.entries(graph.nodes).flatMap(([id, n]) => {
-    if (id === 'home' || n.w === 'wait' || !only(id)) return [];
+    if (id === 'home' || !only(id)) return [];
     const name = n.t.toLowerCase(), all = `${name} ${id.startsWith('tool-') ? id.slice(5).replaceAll('-', ' ') : ''}`;
     if (!asked.every((w) => all.includes(w))) return [];
     const first = asked[0] ?? '';
