@@ -73,7 +73,7 @@ In a portal, `bun run kit update` takes the newest kit.
 - No HTML, no `className`, no `style`, no stylesheet, no other UI library. Comments cannot switch this off.
 - Need something? `bunx astryx search "date range"`.
 
-The reasons are in [docs/adr](docs/adr): [one kit](docs/adr/0001-one-template-one-kit.md), [only Astryx](docs/adr/0002-only-astryx.md), [one frame](docs/adr/0003-one-shell.md), [sign-in](docs/adr/0004-sign-in-comes-with-the-kit.md), [the menu about one thing](docs/adr/0005-the-menu-is-about-one-chosen-thing.md).
+The reasons are in [docs/adr](docs/adr). Those of the template are in [flisk-sh/portal-template](https://github.com/flisk-sh/portal-template/tree/main/docs/adr).
 
 Looking for API keys and a metered proxy in front of a model? That is [flisk-template-portal](https://github.com/flisk-sh/flisk-template-portal).
 
