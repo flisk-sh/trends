@@ -1,0 +1,34 @@
+// The files that a deploy makes once a day (scripts/collect.ts). Read once, then shared by all screens.
+import { useSyncExternalStore } from 'react';
+import type { MapFile, Week } from '../scripts/map.ts';
+import { graphOf, type Graph } from './way.ts';
+
+export interface Data { graph?: Graph; weeks?: Week[]; countedAt?: string; error?: string }
+let data: Data = {};
+let isAsked = false;
+const listeners = new Set<() => void>();
+const set = (next: Data) => { data = next; listeners.forEach((tell) => tell()); };
+
+async function read<T>(name: string): Promise<T> {
+  const res = await fetch(`/data/${name}.json`);
+  // An address without a file answers with the page itself.
+  if (!res.ok || !res.headers.get('content-type')?.includes('json')) throw new Error(`The file "${name}" is not there.`);
+  return res.json() as Promise<T>;
+}
+
+export async function load() {
+  isAsked = true;
+  set({});
+  try {
+    const [map, weeks, people] = await Promise.all([read<MapFile>('map'), read<Week[]>('history').catch(() => []), read<{ at?: string }>('people').catch(() => ({ at: undefined }))]);
+    set({ graph: graphOf(map), weeks, countedAt: people.at });
+  } catch (e) { set({ error: e instanceof Error ? e.message : 'The map could not be read.' }); }
+}
+
+export function useData(): Data {
+  return useSyncExternalStore((tell) => {
+    listeners.add(tell);
+    if (!isAsked) void load();
+    return () => { listeners.delete(tell); };
+  }, () => data);
+}

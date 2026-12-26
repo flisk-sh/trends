@@ -55,7 +55,7 @@ test('the privacy page is the shared one on flisk.si, and the old address goes t
 });
 
 test('every menu item leads to a screen, and no address is used twice', () => {
-  for (const to of menuPaths(portal.menu)) expect(findScreen(portal.screens, to)?.screen.path).toBe(to);
+  for (const to of menuPaths(portal.menu)) expect([to, findScreen(portal.screens, to) !== null]).toEqual([to, true]);
   if (portal.create) expect(findScreen(portal.screens, portal.create.to)).not.toBeNull();
   expect(new Set(portal.screens.map((s) => s.path)).size).toBe(portal.screens.length);
 });

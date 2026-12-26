@@ -4,7 +4,7 @@ Status: Accepted (2026-12-26)
 
 ## In short
 
-Analytics publishes `GET https://analytics.flisk.si/api/trends`: a short public list of catalogue pages with their number of people, already filtered by [ADR 0001](0001-trends-counts-topics-never-searches.md). A daily job reads it, adds the labels from the catalogues, writes `trends.json` and `history.json`, and deploys them as static files. The page is Astryx and has no Worker request of its own.
+Analytics publishes `GET https://analytics.flisk.si/api/trends`: a short public list of catalogue pages with their number of people, already filtered by [ADR 0001](0001-trends-counts-topics-never-searches.md). A daily job reads it, adds the labels from the catalogues, writes `map.json`, `people.json` and `history.json`, and deploys them as static files. The page is Astryx and has no Worker request of its own.
 
 ## Context
 
@@ -17,9 +17,9 @@ Analytics already has what is needed and the rules for bots and for people who c
 - **No service-to-service auth.** `/api/trends` holds only what ADR 0001 allows to be public: a site, a catalogue id, a day and a number of people at least 5. It gives no right to read visits, so a key would protect nothing. It is not an `/api/*` that an owner reads. If Trends ever needs a number that is not public, that is a new feed with an ADR in [flisk-sh/connectors](https://github.com/flisk-sh/connectors) first.
 - **A mark for visits that may be counted.** Analytics adds one trailing field to a page view (`1` when the browser did not send Do Not Track or Global Privacy Control). The feed counts only visits with the mark, so a visit made before it exists, and every visit of a person who asked not to be counted, is out.
 - **Catalogues are public files.** Trends reads `games.flisk.si`'s `public/catalog.json` and videos' `src/picks.js` from GitHub, once a day, in the job (a GitHub runner, not a Worker). An id that is not in them is dropped.
-- **Files.** The job (`scripts/collect.ts`) runs inside the build (`wrangler.toml` `[build]`) and writes `public/data/trends.json` and `public/data/history.json`. It first reads yesterday's `history.json` from the live site, so history needs no branch and no database. If the feed or the site does not answer, the old files are kept and the page says when they are from.
-- **A daily trigger.** `.github/workflows/refresh.yml` runs once a day and starts the shared deploy. Deploys use `flisk-sh/.github` `deploy-worker.yml`; the token comes from `flisk-sh/secrets`.
-- **Six sources, honest status.** `trends.json` says for each of search, maps, library, videos, games and ranker whether it gives data, and if not, why: `ok`, `few` (not enough people yet) or `none` (nothing counted at the source yet). Today games and videos (our own films) can give data; search, maps, library and ranker are `none`.
+- **Files.** The job (`scripts/collect.ts`) runs inside the build (`wrangler.toml` `[build]`) and writes `public/data/map.json`, `people.json` and `history.json`. It first reads yesterday's `history.json` from the live site, so history needs no branch and no database. If the feed does not answer, the numbers of the day before stay, with their date. If a catalogue does not answer, the deploy stops and the live site keeps what it has.
+- **A daily run.** `.github/workflows/deploy.yml` runs on each merge and once a day. It uses `flisk-sh/.github` `deploy-worker.yml`; the token comes from `flisk-sh/secrets`.
+- **Six sources, honest status.** The page says for each of search, maps, library, videos, games and ranker whether it gives numbers of people. Today only games and videos (our own films) can; the tools of Ranker are on the map without a number.
 - **Public page, no sign-in.** The sign-in routes of the template stay in the Worker but no screen needs them.
 
 ## Considered options

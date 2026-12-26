@@ -1,0 +1,66 @@
+#!/usr/bin/env bun
+// Reads our catalogues and the public list of Analytics, and writes public/data/. It runs before the build of a deploy (docs/adr/0002).
+// A catalogue that does not answer stops the deploy, so the live site keeps what it has. Without the list of people the map keeps
+// the numbers it had, and the page says from when they are.
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildMap, readFeed, remember, weekOf, type Film, type Game, type GameKinds, type Tool } from './map.ts';
+
+const RAW = 'https://raw.githubusercontent.com/flisk-sh';
+// Another branch of a repository, to try labels before they are merged: GAMES_REF, VIDEOS_REF, RANKER_REF.
+const from = (repo: string) => `${RAW}/${repo}/${process.env[`${repo.toUpperCase()}_REF`] ?? 'main'}`;
+const LIVE = process.env.TRENDS_LIVE ?? 'https://trends.flisk.si';
+
+async function get(url: string): Promise<Response> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'flisk-trends/1.0 (https://trends.flisk.si)' } });
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  return res;
+}
+const json = async <T>(url: string) => (await get(url)).json() as Promise<T>;
+const maybe = async (url: string): Promise<unknown> => json<unknown>(url).catch((e: Error) => { console.warn(`Not read: ${e.message}`); return null; });
+
+/** Modules of another repository of ours. */
+async function modules<T>(repo: string, files: [string, ...string[]]): Promise<T> {
+  const dir = mkdtempSync(join(tmpdir(), 'trends-'));
+  try {
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+    await Promise.all(files.map(async (f) => writeFileSync(join(dir, f), await (await get(`${from(repo)}/src/${f}`)).text())));
+    return await import(join(dir, files[0])) as T;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+interface Pick { id: string; src: string; title: string; channel: string; duration: number; topics: string }
+interface Collected extends Pick { host: string; text?: string }
+interface Subjects { subjectsOf(v: { title: string; text?: string; topics: string; own?: boolean }): string[]; subjectLabel(id: string): string }
+
+const [games, gameKinds, picks, subjects, collected, tools, kinds, feed, before, history] = await Promise.all([
+  json<Game[]>(`${from('games')}/public/catalog.json`),
+  json<GameKinds>(`${from('games')}/public/kinds.json`),
+  modules<{ PICKS: Pick[] }>('videos', ['picks.js']),
+  modules<Subjects>('videos', ['subjects.js']),
+  json<{ videos: Collected[] }>(`${RAW}/videos/catalogue/catalogue.json`),
+  json<Tool[]>('https://ranker.flisk.si/api/repos'),
+  modules<{ kindLabel(id: string): string }>('ranker', ['kinds.js', 'score.js']),
+  maybe(process.env.TRENDS_FEED ?? 'https://analytics.flisk.si/api/trends'),
+  maybe(`${LIVE}/data/people.json`),
+  maybe(`${LIVE}/data/history.json`),
+]);
+
+const film = (v: Pick, address: string, isPick: boolean, text?: string): Film => ({
+  id: v.id, title: v.title, channel: v.channel, minutes: Math.max(1, Math.round(v.duration / 60)), address, isPick, words: v.topics,
+  labels: subjects.subjectsOf({ title: v.title, text, topics: v.topics, own: isPick }),
+});
+const films = [
+  ...picks.PICKS.map((p) => film(p, `https://videos.flisk.si/watch/${p.src}/${p.id}`, true)),
+  ...collected.videos.map((v) => film(v, `https://videos.flisk.si/watch/${v.src}/${v.src === 'peertube' ? `${v.host}/` : ''}${v.id}`, false, v.text)),
+];
+
+const people = readFeed(feed ?? before);
+const { map, left } = buildMap({ games, gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel }, people, new Date());
+mkdirSync('public/data', { recursive: true });
+const write = (name: string, data: unknown) => writeFileSync(`public/data/${name}.json`, JSON.stringify(data));
+write('map', map);
+write('people', people);
+write('history', remember(history, weekOf(map)));
+console.log(`${Object.keys(map.nodes).length} points, ${map.links.length} links, ${people.items.length} things with enough people${feed ? '' : ' (from before)'}. Left out: ${JSON.stringify(left)}`);

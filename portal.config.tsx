@@ -1,56 +1,36 @@
-// This portal: its name, its menu and its screens. A new screen is one file in src/pages and one line here.
+// Flisk Trends: its name, its menu and its screens.
 import { lazy } from 'react';
-import { ArrowPathIcon, ChartBarSquareIcon, CodeBracketIcon, Cog6ToothIcon, CubeIcon, FolderIcon, HomeIcon, QuestionMarkCircleIcon, RectangleGroupIcon, DocumentTextIcon, ShieldCheckIcon, WindowIcon } from '@heroicons/react/24/outline';
-import { Cog6ToothIcon as Cog6ToothSolid, FolderIcon as FolderSolid, HomeIcon as HomeSolid } from '@heroicons/react/24/solid';
+import { ArrowTrendingUpIcon, CodeBracketIcon, DocumentTextIcon, FilmIcon, MapIcon, PuzzlePieceIcon, QuestionMarkCircleIcon, ShieldCheckIcon, WrenchIcon } from '@heroicons/react/24/outline';
 import { definePortal } from './kit/config.ts';
-import { Choose, useLive } from './src/projects.ts';
+import { useLive } from './src/find.ts';
 
-const Settings = lazy(() => import('./src/pages/Settings.tsx'));
+const MapScreen = lazy(() => import('./src/pages/Map.tsx'));
 
 export default definePortal({
-  name: 'Portal template',
-  slug: 'portal-template',
-  icon: CubeIcon,
-  create: { label: 'New project', to: '/projects/new' },
+  name: 'Flisk Trends',
+  slug: 'trends',
+  icon: ArrowTrendingUpIcon,
   menu: [
-    { title: 'Portal', isTitleHidden: true, items: [
-      { label: 'Home', to: '/', icon: HomeIcon, selectedIcon: HomeSolid, picture: 'websites' },
-      { label: 'Projects', to: '/projects', icon: FolderIcon, selectedIcon: FolderSolid, picture: 'stack', count: 3 },
-      { label: 'Settings', icon: Cog6ToothIcon, selectedIcon: Cog6ToothSolid, picture: 'control', items: [
-        { label: 'Appearance', to: '/settings' }, { label: 'Notifications', to: '/settings/notifications' }, { label: 'Your data', to: '/settings/data' }] },
+    { title: 'Trends', isTitleHidden: true, items: [
+      { label: 'The map', to: '/', icon: MapIcon, picture: 'maps' },
+      { label: 'Rising and falling', to: '/weeks', icon: ArrowTrendingUpIcon, picture: 'cilytics' },
+      { label: 'How we count', to: '/how', icon: QuestionMarkCircleIcon, picture: 'library' },
     ] },
-    // examples:start (bun run setup removes this part)
-    { title: 'What Astryx offers', items: [
-      { label: 'Sidebar options', to: '/examples/sidebars', icon: RectangleGroupIcon, picture: 'template' },
-      { label: 'Frame options', to: '/examples/frames', icon: WindowIcon, picture: 'browser' },
-      { label: 'Page kinds', to: '/examples/pages', icon: ChartBarSquareIcon, picture: 'cilytics' },
-      { label: 'Loading, empty, failed', to: '/examples/states', icon: ArrowPathIcon, picture: 'live-preview' },
+    { title: 'Start from', items: [
+      { label: 'Play', to: '/on/play', icon: PuzzlePieceIcon, picture: 'games' },
+      { label: 'Watch', to: '/on/watch', icon: FilmIcon, picture: 'videos' },
+      { label: 'Build', to: '/on/build', icon: WrenchIcon, picture: 'ranker' },
     ] },
-    // examples:end
   ],
   screens: [
-    { path: '/', title: 'Home', page: lazy(() => import('./src/pages/Home.tsx')), words: ['start', 'numbers', 'visitors'] },
-    { path: '/projects', title: 'Projects', page: lazy(() => import('./src/pages/Projects.tsx')), words: ['sites', 'list'] },
-    { path: '/projects/new', title: 'New project', page: lazy(() => import('./src/pages/NewProject.tsx')), words: ['add', 'create'] },
-    // The screens of a chosen project, and where to choose one (src/projects.ts).
-    { path: '/p/:id', title: 'Project', page: lazy(() => import('./src/pages/Project.tsx')) },
-    { path: '/p/:id/activity', title: 'Activity', page: lazy(() => import('./src/pages/Activity.tsx')) },
-    { path: '/p/:id/connect', title: 'Connect', page: lazy(() => import('./src/pages/Connect.tsx')) },
-    { path: '/activity', title: 'Activity', page: Choose, words: ['history'] },
-    { path: '/connect', title: 'Connect', page: Choose, words: ['code'] },
-    { path: '/settings', title: 'Appearance', page: Settings, words: ['settings', 'dark', 'light', 'theme'] },
-    { path: '/settings/notifications', title: 'Notifications', page: () => <Settings params={{ part: 'notifications' }} />, words: ['settings', 'email'] },
-    { path: '/settings/data', title: 'Your data', page: () => <Settings params={{ part: 'data' }} />, words: ['settings', 'delete', 'privacy'] },
-    // examples:start
-    { path: '/examples/sidebars', title: 'Sidebar options', page: lazy(() => import('./src/examples/Sidebars.tsx')) },
-    { path: '/examples/frames', title: 'Frame options', page: lazy(() => import('./src/examples/Frames.tsx')) },
-    { path: '/examples/pages', title: 'Page kinds', page: lazy(() => import('./src/examples/PageKinds.tsx')) },
-    { path: '/examples/states', title: 'Loading, empty, failed', page: lazy(() => import('./src/examples/States.tsx')) },
-    // examples:end
+    { path: '/', title: 'The map', page: MapScreen, words: ['home', 'topics', 'mind map'] },
+    { path: '/on/:id', title: 'The map', page: MapScreen },
+    { path: '/weeks', title: 'Rising and falling', page: lazy(() => import('./src/pages/Weeks.tsx')), words: ['trends', 'weeks', 'numbers'] },
+    { path: '/how', title: 'How we count', page: lazy(() => import('./src/pages/How.tsx')), words: ['privacy', 'sources', 'people'] },
   ],
   links: [
     { label: 'Help', href: 'https://learn.flisk.si/', icon: QuestionMarkCircleIcon },
-    { label: 'Source', href: 'https://github.com/flisk-sh/portal-template', icon: CodeBracketIcon },
+    { label: 'Source', href: 'https://github.com/flisk-sh/trends', icon: CodeBracketIcon },
     { label: 'Privacy', href: 'https://flisk.si/privacy/', icon: ShieldCheckIcon },
     { label: 'Terms', href: 'https://flisk.si/terms/', icon: DocumentTextIcon },
   ],
