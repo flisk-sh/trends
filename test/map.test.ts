@@ -123,3 +123,9 @@ test('close to a topic are other topics and never a single thing', () => {
   expect(top).toContain('watch-life-food');
   expect(top.filter((id) => isThing(id) || id === 'home' || id === 'about-food')).toEqual([]);
 });
+
+test('the ids that Flisk Ads reads keep their shape', () => {
+  const people = [play('fruit', 6), play('hex', 6), watch('1', 6)];
+  const ids = Object.keys(weekOf(buildMap(src, feed(people), now).map).people).sort();
+  expect(ids).toEqual(['about-food', 'how-daily', 'made-claude-opus-5-6', 'play', 'play-puzzle', 'play-puzzle-merge', 'watch', 'watch-life', 'watch-life-food']);
+});
