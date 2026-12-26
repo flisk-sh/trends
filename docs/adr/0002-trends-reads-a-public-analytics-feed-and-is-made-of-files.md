@@ -4,7 +4,7 @@ Status: Accepted (2026-12-26)
 
 ## In short
 
-Analytics publishes `GET https://analytics.flisk.si/api/trends`: a short public list of catalogue pages with their number of people, already filtered by [ADR 0001](0001-trends-counts-topics-never-searches.md). A daily job reads it, adds the labels from the catalogues, writes `map.json`, `people.json` and `history.json`, and deploys them as static files. The page is Astryx and has no Worker request of its own.
+Analytics publishes `GET https://analytics.flisk.si/api/trends`: a short public list of catalogue pages with their number of people, already filtered by [ADR 0001](0001-trends-counts-topics-never-searches.md). A job reads it every three hours, adds the labels from the catalogues, writes `map.json`, `people.json`, `series.json` and `history.json`, and deploys them as static files. The page is Astryx and has no Worker request of its own.
 
 ## Context
 
@@ -18,7 +18,7 @@ Analytics already has what is needed and the rules for bots and for people who c
 - **A mark for visits that may be counted.** Analytics adds one trailing field to a page view (`1` when the browser did not send Do Not Track or Global Privacy Control). The feed counts only visits with the mark, so a visit made before it exists, and every visit of a person who asked not to be counted, is out.
 - **Catalogues are public files.** Trends reads `games.flisk.si`'s `public/catalog.json` and videos' `src/picks.js` from GitHub, once a day, in the job (a GitHub runner, not a Worker). An id that is not in them is dropped.
 - **Files.** The job (`scripts/collect.ts`) runs inside the build (`wrangler.toml` `[build]`) and writes `public/data/map.json`, `people.json` and `history.json`. It first reads yesterday's `history.json` from the live site, so history needs no branch and no database. If the feed does not answer, the numbers of the day before stay, with their date. If a catalogue does not answer, the deploy stops and the live site keeps what it has.
-- **A daily run.** `.github/workflows/deploy.yml` runs on each merge and once a day. It uses `flisk-sh/.github` `deploy-worker.yml`; the token comes from `flisk-sh/secrets`.
+- **Every three hours.** `.github/workflows/deploy.yml` runs on each merge and every three hours, so the chart by hour is not a day old. It uses `flisk-sh/.github` `deploy-worker.yml`; the token comes from `flisk-sh/secrets`.
 - **Six sources, honest status.** The page says for each of search, maps, library, videos, games and ranker whether it gives numbers of people. Today only games and videos (our own films) can; the tools of Ranker are on the map without a number.
 - **Public page, no sign-in.** The sign-in routes of the template stay in the Worker but no screen needs them.
 
@@ -31,6 +31,6 @@ Analytics already has what is needed and the rules for bots and for people who c
 
 ## Consequences
 
-- The page is at most a day old, and says so.
+- The page is about three hours old at most, and says so.
 - Four of six sources have no numbers of people on day one, and say why.
 - A game that is removed from the catalogue disappears from the next file.

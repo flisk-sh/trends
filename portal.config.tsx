@@ -13,7 +13,7 @@ export default definePortal({
   menu: [
     { title: 'Trends', isTitleHidden: true, items: [
       { label: 'The map', to: '/', icon: MapIcon, picture: 'maps' },
-      { label: 'Rising and falling', to: '/weeks', icon: ArrowTrendingUpIcon, picture: 'cilytics' },
+      { label: 'Over time', to: '/time', icon: ArrowTrendingUpIcon, picture: 'cilytics' },
       { label: 'How we count', to: '/how', icon: QuestionMarkCircleIcon, picture: 'library' },
     ] },
     { title: 'Start from', items: [
@@ -25,7 +25,7 @@ export default definePortal({
   screens: [
     { path: '/', title: 'The map', page: MapScreen, words: ['home', 'topics', 'mind map'] },
     { path: '/on/:id', title: 'The map', page: MapScreen },
-    { path: '/weeks', title: 'Rising and falling', page: lazy(() => import('./src/pages/Weeks.tsx')), words: ['trends', 'weeks', 'numbers'] },
+    { path: '/time', title: 'Over time', page: lazy(() => import('./src/pages/Time.tsx')), words: ['trends', 'chart', 'compare', 'hours', 'days', 'rising', 'falling'] },
     { path: '/how', title: 'How we count', page: lazy(() => import('./src/pages/How.tsx')), words: ['privacy', 'sources', 'people'] },
   ],
   links: [

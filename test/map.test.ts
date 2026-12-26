@@ -1,7 +1,7 @@
 // The map and its numbers (scripts/map.ts, docs/adr/0001 and 0003).
 import { expect, test } from 'bun:test';
 import { buildMap, KEEP_DAYS, MIN_PEOPLE, readFeed, remember, weekOf, type Film, type Sources } from '../scripts/map.ts';
-import { changes, graphOf, isThing, spread, stepTo, takeTurns, waysFrom } from '../src/way.ts';
+import { changes, graphOf, isThing, linesOf, related, spread, stepTo, takeTurns, waysFrom } from '../src/way.ts';
 
 const film = (over: Partial<Film>): Film => ({ id: '1', title: 'Fish and chips', channel: 'Someone', minutes: 9, labels: ['life/food'], words: 'food', address: 'https://videos.flisk.si/watch/vimeo/1', isPick: true, ...over });
 const src: Sources = {
@@ -57,7 +57,7 @@ test('a film never has a number next to its title, its subject does', () => {
 test('a number under five, another site, half a person or a thing we do not have changes nothing', () => {
   const bad = [play('fruit', 4), { ...play('fruit', 90), site: 'evil.example' }, play('fruit', 7.5), { ...play('fruit', 8), people: '8' }, play('nobody-knows', 80), null, 'x'];
   expect(buildMap(src, feed(bad as object[]), now).map.nodes).toEqual(buildMap(src, none, now).map.nodes);
-  expect(readFeed({ items: 'x', totals: 7 })).toEqual({ at: undefined, items: [], totals: [] });
+  expect(readFeed({ items: 'x', totals: 7 })).toEqual({ at: undefined, items: [], totals: [], byHour: [], byDay: [] });
 });
 
 test('a whole site takes the number in which each person is counted once', () => {
@@ -98,4 +98,28 @@ test('rising and falling needs a week, and says so until then', () => {
   expect(changes([])).toBeNull();
   expect(changes([{ day: '2026-12-25', people: { play: 9 } }, { day: '2026-12-26', people: { play: 12 } }])).toBeNull();
   expect(changes([{ day: '2026-12-18', people: { play: 9, watch: 6 } }, { day: '2026-12-26', people: { play: 12 } }])).toEqual({ since: '2026-12-18', up: [{ id: 'play', now: 12, before: 9 }], down: [{ id: 'watch', now: 0, before: 6 }] });
+});
+
+test('an hour or a day adds up for the labels, and the whole site has its own number', () => {
+  const at = (id: string, when: string, people: number, site = 'games.flisk.si') => ({ site, id, at: when, people });
+  const raw = { byHour: [at('fruit', '2026-12-26T03', 5), at('hex', '2026-12-26T03', 6), at('', '2026-12-26T03', 8), at('fruit', '2026-12-26T02', 4), at('fruit', 'yesterday', 9), at('fruit', '2026-12-26T01', 9, 'evil.example'), at('door', '2026-12-26T03', 9)], byDay: [at('1', '2026-12-25', 7, 'videos.flisk.si')] };
+  const { series } = buildMap(src, readFeed(raw), now);
+  expect(series.hour).toEqual([{ at: '2026-12-26T03', people: { play: 8, 'game-fruit': 5, 'game-hex': 6, 'play-puzzle': 11, 'play-puzzle-merge': 11, 'about-food': 5, 'made-claude-opus-5-6': 5, 'how-daily': 6 } }]);
+  expect(series.day).toEqual([{ at: '2026-12-25', people: { 'watch-life': 7, 'watch-life-food': 7, 'about-food': 7 } }]);
+
+  const hours = linesOf('hour', ['play', 'play-puzzle'], series, [], now.toISOString());
+  expect(hours).toHaveLength(48);
+  expect(hours.at(-2)).toEqual({ at: '12-26 03:00', play: 8, 'play-puzzle': 11 });
+  expect(hours.at(-1)).toEqual({ at: '12-26 04:00' }); // too few people is a gap, not a zero
+  const days = linesOf('day', ['about-food'], series, [], now.toISOString());
+  expect(days).toHaveLength(30);
+  expect(days.at(-2)).toEqual({ at: '12-25', 'about-food': 7 });
+  expect(linesOf('week', ['play'], series, [{ day: '2026-12-26', people: { play: 9, watch: 7 } }], now.toISOString())).toEqual([{ at: '12-26', play: 9 }]);
+});
+
+test('close to a topic are other topics and never a single thing', () => {
+  const { top } = related(graph, 'about-food', []);
+  expect(top).toContain('play-puzzle-merge');
+  expect(top).toContain('watch-life-food');
+  expect(top.filter((id) => isThing(id) || id === 'home' || id === 'about-food')).toEqual([]);
 });

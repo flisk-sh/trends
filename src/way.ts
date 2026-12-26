@@ -1,5 +1,5 @@
 // Where one can go from a point of the map. Pure. A thing always leads on to its neighbours, so the way never ends (docs/adr/0003).
-import type { MapFile, Node, Week } from '../scripts/map.ts';
+import type { MapFile, Node, Series, Week } from '../scripts/map.ts';
 
 export interface Graph { made: string; nodes: Record<string, Node>; near: Map<string, string[]> }
 
@@ -64,6 +64,33 @@ export const labelNear = (nodes: Graph['nodes'], id: string, middle: string) => 
   const word = n && nodes[middle]?.w === 'both' && !isThing(id) ? SITE_WORD[n.w] : undefined;
   return word ? `${word}: ${n?.t}` : n?.t ?? id;
 };
+
+export type Step = 'hour' | 'day' | 'week';
+export interface Line { at: string; [id: string]: string | number }
+
+/** The rows of a chart: every hour of 2 days, every day of 30, or each day that we kept. Where there were too few people, the number is left out and the chart has a gap. */
+export function linesOf(step: Step, ids: string[], series: Series, weeks: Week[], made: string): Line[] {
+  const pick = (at: string, people: Record<string, number> = {}): Line => ({ at, ...Object.fromEntries(ids.flatMap((id) => (people[id] ? [[id, people[id]]] : []))) });
+  if (step === 'week') return weeks.map((w) => pick(w.day.slice(5), w.people));
+  const isHour = step === 'hour', size = isHour ? 36e5 : 864e5, cut = isHour ? 13 : 10;
+  const by = new Map(series[step].map((s) => [s.at, s.people]));
+  const end = Date.parse(isHour ? `${made.slice(0, 13)}:00:00Z` : `${made.slice(0, 10)}T00:00:00Z`);
+  return Array.from({ length: isHour ? 48 : 30 }, (_, i) => new Date(end - ((isHour ? 47 : 29) - i) * size).toISOString().slice(0, cut)).map((at) => pick(isHour ? `${at.slice(5, 10)} ${at.slice(11)}:00` : at.slice(5), by.get(at)));
+}
+
+/** What is close to a topic: other topics, never single things. `top` by people and then by things, `rising` by what was gained in a week. */
+export function related(graph: Graph, id: string, weeks: Week[]): { top: string[]; rising: Change[] } {
+  const near = new Set<string>();
+  for (const o of graph.near.get(id) ?? []) {
+    if (o === 'home') continue;
+    if (!isThing(o)) near.add(o);
+    // One step further: what the things in here are also about, and the neighbours of the same parent.
+    for (const x of graph.near.get(o) ?? []) if (!isThing(x) && x !== 'home' && x !== id && (isThing(o) || depthOf(o) < depthOf(id))) near.add(x);
+  }
+  const of = (o: string) => graph.nodes[o];
+  const top = [...near].filter((o) => of(o)?.w !== 'wait').sort((a, b) => (of(b)?.p ?? 0) - (of(a)?.p ?? 0) || (of(b)?.n ?? 0) - (of(a)?.n ?? 0) || (a < b ? -1 : 1));
+  return { top, rising: (changes(weeks)?.up ?? []).filter((c) => near.has(c.id)) };
+}
 
 export interface Change { id: string; now: number; before: number }
 /** What rose and fell since a week earlier: the newest day at least 6 days before the last one. 0 is "under 5". */

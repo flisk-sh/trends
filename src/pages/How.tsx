@@ -41,7 +41,7 @@ export default function How() {
             })}
           </List>
         </VStack>
-        <Text color="secondary">The map is made again once a day{graph ? `, last on ${new Date(graph.made).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}. The files are open: <Link href="/data/map.json" target="_blank">the map</Link> and <Link href="/data/history.json" target="_blank">the days</Link>. The decisions are <Link href="https://github.com/flisk-sh/trends/tree/main/docs/adr">on GitHub</Link>.</Text>
+        <Text color="secondary">Everything is made again every three hours{graph ? `, last on ${new Date(graph.made).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}. The files are open: <Link href="/data/map.json" target="_blank">the map</Link> and <Link href="/data/history.json" target="_blank">the days</Link>. The decisions are <Link href="https://github.com/flisk-sh/trends/tree/main/docs/adr">on GitHub</Link>.</Text>
       </VStack>
     </Page>
   );

@@ -1,13 +1,13 @@
 name: Deploy
 
-# trends.flisk.si deploys on every push to main, and once a day for new numbers: the build reads our catalogues and Flisk Analytics
+# trends.flisk.si deploys on every push to main, and every three hours for new numbers: the build reads our catalogues and Flisk Analytics
 # (docs/adr/0002). The steps are shared: flisk-sh/.github deploy-worker.yml. flisk-sh/secrets makes and replaces
 # CLOUDFLARE_API_TOKEN, and starts this after it stores a new one.
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "23 4 * * *"
+    - cron: "23 */3 * * *"
   workflow_dispatch:
   repository_dispatch:
     types: [deploy-token-rotated]

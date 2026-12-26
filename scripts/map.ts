@@ -19,7 +19,11 @@ export interface Film { id: string; title: string; channel: string; minutes: num
 export interface Tool { repo: string; kind?: string }
 export interface Sources { games: Game[]; gameKinds: GameKinds; films: Film[]; filmLabel: (id: string) => string; tools: Tool[]; toolLabel: (id: string) => string }
 
-export interface Feed { at?: string; items: { site: string; id: string; people: number }[]; totals: { site: string; people: number }[] }
+/** `at` is an hour (2026-12-26T14, UTC) or a day. An `id` of '' is the whole site. */
+export interface Time { site: string; id: string; at: string; people: number }
+export interface Feed { at?: string; items: { site: string; id: string; people: number }[]; totals: { site: string; people: number }[]; byHour: Time[]; byDay: Time[] }
+/** For each hour or day, the people of each point of the map that had enough. */
+export interface Series { hour: { at: string; people: Record<string, number> }[]; day: { at: string; people: Record<string, number> }[] }
 export interface Week { day: string; people: Record<string, number> }
 
 const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -28,15 +32,18 @@ const GAMES = 'games.flisk.si', VIDEOS = 'videos.flisk.si';
 /** Only numbers from 5 on and only our two sites, even if the other side let more through. */
 export function readFeed(raw: unknown): Feed {
   const list = (x: unknown) => (Array.isArray(x) ? x : []).filter((i): i is { site: string; id: string; people: number } => Boolean(i) && [GAMES, VIDEOS].includes(i.site) && Number.isInteger(i.people) && i.people >= MIN_PEOPLE);
-  const r = (raw ?? {}) as { at?: unknown; items?: unknown; totals?: unknown };
+  const r = (raw ?? {}) as { at?: unknown; items?: unknown; totals?: unknown; byHour?: unknown; byDay?: unknown };
+  const times = (x: unknown, shape: RegExp) => list(x).flatMap((i) => { const { at } = i as Partial<Time>; return typeof i.id === 'string' && typeof at === 'string' && shape.test(at) ? [{ site: i.site, id: i.id, at, people: i.people }] : []; });
   return {
     at: typeof r.at === 'string' ? r.at : undefined,
     items: list(r.items).filter((i) => typeof i.id === 'string').map(({ site, id, people }) => ({ site, id, people })),
     totals: list(r.totals).map(({ site, people }) => ({ site, people })),
+    byHour: times(r.byHour, /^\d{4}-\d\d-\d\dT\d\d$/),
+    byDay: times(r.byDay, /^\d{4}-\d\d-\d\d$/),
   };
 }
 
-export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; left: Record<string, number> } {
+export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; series: Series; left: Record<string, number> } {
   const nodes: Record<string, Node> = {}, links = new Map<string, [string, string]>(), left: Record<string, number> = {};
   const things = new Map<string, Set<string>>(), people = new Map<string, number>();
   const add = (id: string, node: Node) => { nodes[id] ??= node; return id; };
@@ -55,6 +62,7 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; l
   for (const id of ['build', 'read', 'watch', 'go', 'play', 'search']) link('home', id);
 
   /** Every label of a thing gets the thing, and its people when there are enough. */
+  const pointsOf = new Map<string, string[]>([[`${GAMES} `, ['play']], [`${VIDEOS} `, ['watch']]]);
   const put = (thing: string, labels: string[], n?: number) => {
     for (const l of new Set(labels)) {
       things.set(l, (things.get(l) ?? new Set()).add(thing));
@@ -77,6 +85,8 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; l
     for (const p of g.play ?? []) { const t = src.gameKinds.play[p]; if (t) { const x = add(`how-${p}`, { t, w: 'play' }); link(x, id); labels.push(x); } }
     if (g.madeWith) { const x = add(`made-${slug(g.madeWith)}`, { t: `Made with ${g.madeWith}`, w: 'play' }); link(x, id); labels.push(x); }
     put(id, labels, n);
+    // The whole site has a line of its own, in which each person is counted once.
+    pointsOf.set(`${GAMES} ${g.id}`, [id, ...new Set(labels)].filter((l) => l !== 'play'));
   }
 
   for (const f of src.films) {
@@ -97,6 +107,7 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; l
       if (x) { link(x, at); labels.push(x); }
     }
     put(id, labels, f.isPick ? seen.get(`${VIDEOS} ${f.id}`) : undefined);
+    if (f.isPick) pointsOf.set(`${VIDEOS} ${f.id}`, [...new Set(labels)].filter((l) => l !== 'watch'));
   }
 
   for (const t of src.tools) {
@@ -117,7 +128,16 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; l
   for (const [id, n] of people) { const node = nodes[id]; if (node && n >= MIN_PEOPLE) node.p = n; }
   // For a whole site Analytics counted each person once, which is better than adding up.
   for (const t of feed.totals) { const node = nodes[t.site === GAMES ? 'play' : 'watch']; if (node) node.p = t.people; }
-  return { map: { made: now.toISOString(), nodes, links: [...links.values()] }, left };
+  const seriesOf = (times: Time[]) => {
+    const by = new Map<string, Record<string, number>>();
+    for (const t of times) for (const point of pointsOf.get(`${t.site} ${t.id}`) ?? []) {
+      const people = by.get(t.at) ?? {};
+      people[point] = (people[point] ?? 0) + t.people;
+      by.set(t.at, people);
+    }
+    return [...by].map(([at, p]) => ({ at, people: p })).sort((a, b) => (a.at < b.at ? -1 : 1));
+  };
+  return { series: { hour: seriesOf(feed.byHour), day: seriesOf(feed.byDay) }, map: { made: now.toISOString(), nodes, links: [...links.values()] }, left };
 }
 
 const isThing = (id: string) => /^(game|film|tool)-/.test(id);

@@ -1,9 +1,9 @@
 // The files that a deploy makes once a day (scripts/collect.ts). Read once, then shared by all screens.
 import { useSyncExternalStore } from 'react';
-import type { MapFile, Week } from '../scripts/map.ts';
+import type { MapFile, Series, Week } from '../scripts/map.ts';
 import { graphOf, type Graph } from './way.ts';
 
-export interface Data { graph?: Graph; weeks?: Week[]; countedAt?: string; error?: string }
+export interface Data { graph?: Graph; weeks?: Week[]; series?: Series; countedAt?: string; error?: string }
 let data: Data = {};
 let isAsked = false;
 const listeners = new Set<() => void>();
@@ -20,8 +20,8 @@ export async function load() {
   isAsked = true;
   set({});
   try {
-    const [map, weeks, people] = await Promise.all([read<MapFile>('map'), read<Week[]>('history').catch(() => []), read<{ at?: string }>('people').catch(() => ({ at: undefined }))]);
-    set({ graph: graphOf(map), weeks, countedAt: people.at });
+    const [map, weeks, people, series] = await Promise.all([read<MapFile>('map'), read<Week[]>('history').catch(() => []), read<{ at?: string }>('people').catch(() => ({ at: undefined })), read<Series>('series').catch(() => ({ hour: [], day: [] }))]);
+    set({ graph: graphOf(map), weeks, series, countedAt: people.at });
   } catch (e) { set({ error: e instanceof Error ? e.message : 'The map could not be read.' }); }
 }
 

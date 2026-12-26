@@ -8,7 +8,7 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { VStack } from '@astryxdesign/core/Stack';
 import { Heading, Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
-import { ListBulletIcon } from '@heroicons/react/24/outline';
+import { ChartBarIcon, ListBulletIcon } from '@heroicons/react/24/outline';
 import type { Params } from '../../kit/config.ts';
 import { Map as Picture, type MapPoint } from '../../kit/Map.tsx';
 import { Page } from '../../kit/Page.tsx';
@@ -86,6 +86,7 @@ export default function MapScreen({ params }: { params: Params }) {
       trail={way.length > 1 ? way.slice(0, -1).slice(isPhone ? -2 : -4).map((o) => ({ label: graph.nodes[o]?.t ?? o, to: addressOf(o) })) : undefined}
       actions={<>
         {!isShown && <Button label="Show as a list" icon={<Icon icon={ListBulletIcon} size="sm" />} onClick={() => setIsOpen(true)} />}
+        {!thing && here.w !== 'wait' && <Button label="Over time" icon={<Icon icon={ChartBarIcon} size="sm" />} href={id === 'home' ? '/time' : `/time?topics=${id}`} />}
         {here.a && <Button variant="primary" label={thing ? OPEN[here.w] ?? 'Open it' : `Open ${new URL(here.a).hostname}`} href={here.a} target="_blank" rel="noopener" />}
       </>}
       panel={{

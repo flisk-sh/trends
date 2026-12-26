@@ -57,10 +57,11 @@ const films = [
 ];
 
 const people = readFeed(feed ?? before);
-const { map, left } = buildMap({ games, gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel }, people, new Date());
+const { map, series, left } = buildMap({ games, gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel }, people, new Date());
 mkdirSync('public/data', { recursive: true });
 const write = (name: string, data: unknown) => writeFileSync(`public/data/${name}.json`, JSON.stringify(data));
 write('map', map);
 write('people', people);
+write('series', series);
 write('history', remember(history, weekOf(map)));
 console.log(`${Object.keys(map.nodes).length} points, ${map.links.length} links, ${people.items.length} things with enough people${feed ? '' : ' (from before)'}. Left out: ${JSON.stringify(left)}`);
