@@ -13,6 +13,8 @@ export interface Item {
   /** Other points it belongs next to, if they are on the map. */
   near?: string[];
   subject?: string;
+  /** When it came, if the site says so. */
+  day?: string;
 }
 export interface Shelf {
   site: string;
@@ -31,7 +33,7 @@ export const toolId = (repo: string) => { const [owner = '', name = ''] = repo.s
 export interface Listing { kind: string; id: string; name: string; tagline?: string; category: string; repo?: string }
 export interface Tab { id: string; name: string; blurb?: string; tools: string[] }
 export interface Lesson { id: string; title: string; text?: string; description?: string; outcome?: string }
-export interface Site { id: string; title: string; url: string; kind: string; what?: string }
+export interface Site { id: string; title: string; url: string; kind: string; what?: string; posted?: string }
 
 const listing = (l: Listing) => `https://tools.flisk.si/listing/${l.id}`;
 
@@ -61,5 +63,5 @@ const SITE_KIND: Record<string, string> = { '3d': '3D scenes', av: 'Video and so
 /** The games of that list are in our games catalogue already, and a test of a model is not something to use. */
 export const websiteShelf = (sites: Site[]): Shelf => ({
   site: 'websites.flisk.si', world: 'build', top: ['build-websites', 'Websites made with AI'], isOurs: false,
-  items: sites.filter((s) => SITE_KIND[s.kind] && /^https:\/\//.test(s.url)).map((s) => ({ id: `site-${slug(s.id)}`, title: s.title, about: s.what, address: s.url, part: SITE_KIND[s.kind], ...(s.kind === '3d' && { subject: '3d' }) })),
+  items: sites.filter((s) => SITE_KIND[s.kind] && /^https:\/\//.test(s.url)).map((s) => ({ id: `site-${slug(s.id)}`, title: s.title, about: s.what, address: s.url, day: s.posted, part: SITE_KIND[s.kind], ...(s.kind === '3d' && { subject: '3d' }) })),
 });

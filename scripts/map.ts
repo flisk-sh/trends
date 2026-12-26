@@ -9,15 +9,15 @@ export const MIN_PEOPLE = 5;
 export const KEEP_DAYS = 90;
 
 export type World = 'home' | 'play' | 'watch' | 'build' | 'learn' | 'both' | 'wait';
-/** t: label, w: world, a: address of the thing itself, d: a sentence about it, n: things behind it, p: people in 7 days (from 5 on) */
-export interface Node { t: string; w: World; a?: string; d?: string; n?: number; p?: number }
+/** t: label, w: world, a: address of the thing itself, d: a sentence about it, n: things behind it, p: people in 7 days (from 5 on), s: the day it came */
+export interface Node { t: string; w: World; a?: string; d?: string; n?: number; p?: number; s?: string }
 export interface MapFile { made: string; nodes: Record<string, Node>; links: [string, string][] }
 
 export interface Kinds { label: string; kinds: Record<string, string> }
 export interface GameKinds { kinds: Record<string, Kinds>; about: Record<string, string>; play: Record<string, string> }
-export interface Game { id: string; title: string; description: string; kind: string; about?: string[]; play?: string[]; madeWith?: string }
+export interface Game { id: string; title: string; description: string; kind: string; about?: string[]; play?: string[]; madeWith?: string; added?: string }
 /** `labels` are ids such as "space/moon". `isPick`: chosen by us, so Analytics may count it. */
-export interface Film { id: string; title: string; channel: string; minutes: number; labels: string[]; words: string; address: string; isPick: boolean }
+export interface Film { id: string; title: string; channel: string; minutes: number; labels: string[]; words: string; address: string; isPick: boolean; day?: string }
 export interface Tool { repo: string; kind?: string }
 export interface Sources { games: Game[]; gameKinds: GameKinds; films: Film[]; filmLabel: (id: string) => string; tools: Tool[]; toolLabel: (id: string) => string; shelves?: Shelf[] }
 
@@ -46,6 +46,8 @@ export function readFeed(raw: unknown): Feed {
     byDay: times(r.byDay, /^\d{4}-\d\d-\d\d$/),
   };
 }
+
+const dayOf = (day?: string) => (day && /^\d{4}-\d\d-\d\d/.test(day) ? { s: day.slice(0, 10) } : {});
 
 export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; series: Series; left: Record<string, number> } {
   const nodes: Record<string, Node> = {}, links = new Map<string, [string, string]>(), left: Record<string, number> = {};
@@ -84,7 +86,7 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; s
     if (g.play?.includes('adult') || (top === 'other' && part === 'page')) { leave('games left out'); continue; }
     if (!check(g.title).ok) { leave('games with a title that may not be shown'); continue; }
     const n = seen.get(`${GAMES} ${g.id}`);
-    const id = add(`game-${g.id}`, { t: g.title, w: 'play', a: `https://games.flisk.si/play/${g.id}`, d: g.description, ...(n && { p: n }) });
+    const id = add(`game-${g.id}`, { t: g.title, w: 'play', a: `https://games.flisk.si/play/${g.id}`, d: g.description, ...dayOf(g.added), ...(n && { p: n }) });
     const a = add(`play-${top}`, { t: kind.label, w: 'play' }), b = add(`play-${top}-${part}`, { t: name, w: 'play' });
     link('play', a); link(a, b); link(b, id);
     const labels = ['play', a, b];
@@ -100,7 +102,7 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; s
     if (!f.labels.length) { leave('films without a subject'); continue; }
     if (!check(f.title.slice(0, 80)).ok) { leave('films with a title that may not be shown'); continue; }
     // No number of people next to a film, ever (docs/adr/0001).
-    const id = add(`film-${slug(f.id)}`, { t: f.title.slice(0, 120), w: 'watch', a: f.address, d: `From ${f.channel}, ${f.minutes} ${f.minutes === 1 ? 'minute' : 'minutes'}.` });
+    const id = add(`film-${slug(f.id)}`, { t: f.title.slice(0, 120), w: 'watch', a: f.address, d: `From ${f.channel}, ${f.minutes} ${f.minutes === 1 ? 'minute' : 'minutes'}.`, ...dayOf(f.day) });
     const labels = ['watch'];
     for (const l of f.labels) {
       const [top = '', part] = l.split('/');
@@ -121,7 +123,7 @@ export function buildMap(src: Sources, feed: Feed, now: Date): { map: MapFile; s
     for (const i of shelf.items) {
       if (!check(i.title.slice(0, 80).replace(/[-_]+/g, ' ')).ok || HOLD_BACK.test(i.title)) { leave(`${shelf.site}: titles that may not be shown`); continue; }
       const key = i.key && codeOf(shelf.site, i.key), n = key ? seen.get(`${shelf.site} ${key}`) : undefined;
-      add(i.id, { t: i.title.slice(0, 120), w: shelf.world, a: i.address, d: i.about, ...(n && shelf.isOurs && { p: n }) });
+      add(i.id, { t: i.title.slice(0, 120), w: shelf.world, a: i.address, d: i.about, ...dayOf(i.day), ...(n && shelf.isOurs && { p: n }) });
       add(top, { t: name, w: shelf.world });
       if (top !== shelf.world) link(shelf.world, top);
       const part = i.part ? add(`${top}-${slug(i.part)}`, { t: i.part, w: shelf.world }) : top;

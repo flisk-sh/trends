@@ -6,6 +6,8 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compareShelf, learnShelf, toolShelves, websiteShelf, type Lesson, type Listing, type Site, type Tab } from './shelves.ts';
+import { tables } from '../src/rise.ts';
+import { readStars } from './stars.ts';
 import { buildMap, readFeed, remember, weekOf, type Film, type Game, type GameKinds, type Tool } from './map.ts';
 
 const RAW = 'https://raw.githubusercontent.com/flisk-sh';
@@ -32,11 +34,11 @@ async function modules<T>(repo: string, files: [string, ...string[]]): Promise<T
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-interface Pick { id: string; src: string; title: string; channel: string; duration: number; topics: string }
+interface Pick { id: string; src: string; title: string; channel: string; duration: number; topics: string; published?: string }
 interface Collected extends Pick { host: string; text?: string }
 interface Subjects { subjectsOf(v: { title: string; text?: string; topics: string; own?: boolean }): string[]; subjectLabel(id: string): string }
 
-const [games, gameKinds, picks, subjects, collected, tools, kinds, listings, tabs, names, lessons, ai, sites, feed, before, history] = await Promise.all([
+const [games, gameKinds, picks, subjects, collected, tools, kinds, listings, tabs, names, lessons, ai, sites, rising, risingBefore, feed, before, history] = await Promise.all([
   json<Game[]>(`${from('games')}/public/catalog.json`),
   json<GameKinds>(`${from('games')}/public/kinds.json`),
   modules<{ PICKS: Pick[] }>('videos', ['picks.js']),
@@ -50,13 +52,15 @@ const [games, gameKinds, picks, subjects, collected, tools, kinds, listings, tab
   yaml<{ courses: Lesson[]; paths: Lesson[] }>(`${from('learn')}/content/courses.yaml`),
   yaml<(Lesson & { course?: string })[]>(`${from('learn')}/content/parts.yaml`),
   json<Site[]>(`${from('websites')}/data/sites.json`),
+  maybe(process.env.TRENDS_STARS ?? 'https://ranker.flisk.si/api/v1/trends'),
+  maybe(`${LIVE}/data/stars-raw.json`),
   maybe(process.env.TRENDS_FEED ?? 'https://analytics.flisk.si/api/trends'),
   maybe(`${LIVE}/data/people.json`),
   maybe(`${LIVE}/data/history.json`),
 ]);
 
 const film = (v: Pick, address: string, isPick: boolean, text?: string): Film => ({
-  id: v.id, title: v.title, channel: v.channel, minutes: Math.max(1, Math.round(v.duration / 60)), address, isPick, words: v.topics,
+  id: v.id, title: v.title, channel: v.channel, minutes: Math.max(1, Math.round(v.duration / 60)), address, isPick, words: v.topics, day: v.published,
   labels: subjects.subjectsOf({ title: v.title, text, topics: v.topics, own: isPick }),
 });
 const films = [
@@ -71,5 +75,10 @@ const write = (name: string, data: unknown) => writeFileSync(`public/data/${name
 write('map', map);
 write('people', people);
 write('series', series);
+// Without an answer from Ranker the stars of the time before stay, and their days say from when they are.
+write('stars-raw', rising ?? risingBefore);
+const stars = readStars(rising ?? risingBefore, map);
+write('stars', stars);
+for (const [name, text] of Object.entries(tables(stars, (id) => map.nodes[id]?.t ?? id))) writeFileSync(`public/data/${name}`, text);
 write('history', remember(history, weekOf(map)));
-console.log(`${Object.keys(map.nodes).length} points, ${map.links.length} links, ${people.items.length} things with enough people${feed ? '' : ' (from before)'}. Left out: ${JSON.stringify(left)}`);
+console.log(`${Object.keys(map.nodes).length} points, ${map.links.length} links, ${people.items.length} things with enough people, ${stars.products.length} rising products${feed ? '' : ' (from before)'}. Left out: ${JSON.stringify(left)}`);

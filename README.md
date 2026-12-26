@@ -7,7 +7,7 @@ A map of what people play, watch and build. One thing is in the middle, what it 
 ## How it works
 
 1. Every site labels its own things: [games](https://github.com/flisk-sh/games/blob/main/public/kinds.json), [videos](https://github.com/flisk-sh/videos/blob/main/src/subjects.js), [ranker](https://github.com/flisk-sh/ranker/blob/main/src/kinds.js), and the categories of Flisk Tools, Command Comparer, Flisk Learn and Websites.
-2. `scripts/collect.ts` reads them and the public list of [Flisk Analytics](https://analytics.flisk.si/api/trends) a few times a day, as part of the deploy, and writes four files: `/data/map.json`, `/data/people.json`, `/data/series.json` and `/data/history.json`.
+2. `scripts/collect.ts` reads them and the public list of [Flisk Analytics](https://analytics.flisk.si/api/trends) a few times a day, as part of the deploy, and writes the files under `/data/`: the map, the numbers of people, the GitHub stars from Ranker, and the tables to download.
 3. The page reads the files. A visit runs no Worker.
 
 | | |

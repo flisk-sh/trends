@@ -7,7 +7,9 @@ What trends.flisk.si knows and keeps. This page is kept by hand: change it when 
 - **Things of our own catalogues**: games, films, products, tools, agent skills, comparisons, courses and websites, from games, videos, ranker, tools, cmd, learn and websites.flisk.si, with the labels that those sites give them. All of it is public there.
 - **Numbers of people.** How many different people opened a game, or something with a certain label, in 7 days. A number shows only from 5 people on. We never show how many people opened one film, or one product, tool, skill or website.
 
-The numbers come from a public list of Flisk Analytics, which holds only a thing of these catalogues and a number of people from 5 on. Where the address of a thing has somebody's name in it, the list has a code instead. It has no searches, names, places, devices or visits. People whose browser sends Do Not Track or Global Privacy Control are in no number. [What Flisk Analytics keeps](https://github.com/flisk-sh/analytics/blob/main/PRIVACY.md).
+- **GitHub stars** of the products on Ranker, by day. GitHub shows them to everybody. They have nothing to do with visits to Flisk.
+
+The numbers of people come from a public list of Flisk Analytics, which holds only a thing of these catalogues and a number of people from 5 on. Where the address of a thing has somebody's name in it, the list has a code instead. It has no searches, names, places, devices or visits. People whose browser sends Do Not Track or Global Privacy Control are in no number. [What Flisk Analytics keeps](https://github.com/flisk-sh/analytics/blob/main/PRIVACY.md).
 
 ## What this site keeps
 

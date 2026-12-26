@@ -14,6 +14,7 @@ const RULES = [
   ['Not if you say no', 'When your browser sends Do Not Track or Global Privacy Control, you are in no number here.'],
   ['Nothing about you', 'No name, no place, no device and no list of visits. We never show how many people opened one film, or one product of somebody else.'],
   ['Some things stay out', 'Films about health, politics, religion, war or crime, and games for adults.'],
+  ['Stars are not people', 'The race and Trending now show GitHub stars, which everybody can see on GitHub. They are never added to people.'],
   ['Without robots', 'Visits that we know come from scrapers are left out.'],
 ] as const;
 

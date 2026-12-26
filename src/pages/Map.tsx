@@ -10,6 +10,8 @@ import { Heading, Text } from '@astryxdesign/core/Text';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { ChartBarIcon, ListBulletIcon } from '@heroicons/react/24/outline';
 import type { Params } from '../../kit/config.ts';
+import { Spark } from '../../kit/Chart.tsx';
+import { short } from '../rise.ts';
 import { Map as Picture, type MapPoint } from '../../kit/Map.tsx';
 import { Page } from '../../kit/Page.tsx';
 import { go } from '../../kit/router.ts';
@@ -60,7 +62,7 @@ function People({ people, countedAt, isThingHere }: { people?: number; countedAt
 
 export default function MapScreen({ params }: { params: Params }) {
   const id = params.id ?? 'home';
-  const { graph, countedAt, error } = useData();
+  const { graph, countedAt, stars, error } = useData();
   const isPhone = useMediaQuery('(max-width: 767px)');
   const isWide = useMediaQuery('(min-width: 1025px)');
   const [isOpen, setIsOpen] = useState<boolean | null>(null);
@@ -77,6 +79,7 @@ export default function MapScreen({ params }: { params: Params }) {
   const page = turn.id === id ? turn.page : 0;
   const { around, all } = pointsOf(graph, id, before, isPhone ? 7 : 11, page);
   const thing = isThing(id);
+  const starred = stars?.kinds[id]?.slice(-30);
   const kind = here.w === 'play' ? 'games' : here.w === 'watch' ? 'films and videos' : here.w === 'learn' ? 'courses' : 'things';
   const about = id === 'home' ? 'Pick anything and keep going. Every game, film and tool leads to the next one.' : here.d ?? `${here.n ?? 0} ${here.n === 1 ? kind.replace(/s$/, '').replace('films and video', 'film') : kind} in here.`;
   const pick = (to: string) => { if (to === '+') setTurn({ id, page: page + 1 }); else go(addressOf(to)); };
@@ -94,6 +97,7 @@ export default function MapScreen({ params }: { params: Params }) {
         children: (
           <VStack gap={5}>
             {here.w !== 'wait' && !(thing && !/^(game|versus|course|path)-/.test(id)) && id !== 'home' && <People people={here.p} countedAt={countedAt} isThingHere={thing} />}
+            {starred && <VStack gap={2}><Heading level={3}>+{short(starred.reduce((a, b) => a + b, 0))} GitHub stars in 30 days</Heading><Spark label="Stars gained on each of 30 days" values={starred} color={2} width="100%" height={56} /><Link href={`/time?of=stars&topics=${id}`}>See it over time</Link></VStack>}
             {id === 'home' && <Text color="secondary">The numbers on the map count things. People have their own number, and it shows only from 5 people on. <Link href="/how">How we count</Link></Text>}
             {NAMES.map(([world, name]) => {
               const list = all.concat(before ? [before] : []).filter((o) => graph.nodes[o]?.w === world);
