@@ -9,6 +9,7 @@ const MapScreen = lazy(() => import('./src/pages/Map.tsx'));
 export default definePortal({
   name: 'Flisk Trends',
   slug: 'trends',
+  picture: 'trends',
   icon: ArrowTrendingUpIcon,
   // Open to everybody, so no page asks the Worker who is there (docs/adr/0002).
   hasNoSignIn: true,
@@ -38,7 +39,7 @@ export default definePortal({
     { path: '/how', title: 'How we count', page: lazy(() => import('./src/pages/How.tsx')), words: ['privacy', 'sources', 'people'] },
   ],
   links: [
-    { label: 'Help', href: 'https://learn.flisk.si/', icon: QuestionMarkCircleIcon },
+    { label: 'Learn', href: 'https://learn.flisk.si/', icon: QuestionMarkCircleIcon },
     { label: 'Source', href: 'https://github.com/flisk-sh/trends', icon: CodeBracketIcon },
     { label: 'Privacy', href: 'https://flisk.si/privacy/', icon: ShieldCheckIcon },
     { label: 'Terms', href: 'https://flisk.si/terms/', icon: DocumentTextIcon },
