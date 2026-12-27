@@ -3,6 +3,9 @@ import type { ComponentType, ReactNode } from 'react';
 import type { IconType } from '@astryxdesign/core/Icon';
 import type { StatusDotVariant } from '@astryxdesign/core/StatusDot';
 
+export const COLORS = ['blue', 'cyan', 'green', 'orange', 'pink', 'purple', 'teal', 'yellow'] as const;
+export type CoverColor = (typeof COLORS)[number];
+
 export type Params = Record<string, string>;
 
 export interface Screen {
@@ -65,6 +68,10 @@ export interface PortalConfig {
   /** One word for storage and cookies: "platform". */
   slug: string;
   icon: IconType;
+  /** The portal's own color picture of the Flisk family, shown next to its name in place of the icon: "ship". */
+  picture?: string;
+  /** The colour on top of every page. Each portal has its own, so a person sees at once where they are. Blue when left out. */
+  color?: CoverColor;
   menu: MenuSection[];
   screens: Screen[];
   /** The one thing people come here to make. It gets the button on top of the menu. */
@@ -74,6 +81,9 @@ export interface PortalConfig {
   /** For a portal where nobody signs in: no sign-in in the menu, and no page asks the Worker who is there. Otherwise every page view,
    *  also of a robot, is a Worker request (docs/adr/0004). Then leave /api and /auth out of run_worker_first too. */
   hasNoSignIn?: boolean;
+  /** Who is signed in comes from a cookie that the Worker writes next to the session, and /api/me is not asked (kit/server/who.js).
+   *  A page of a signed-out visitor then costs no Worker request (docs/adr/0004). */
+  whoFromCookie?: boolean;
   /** Goes around all screens, for state that they share. */
   around?: ComponentType<{ children: ReactNode }>;
   /** A hook. Keep what it returns stable with useMemo. */
