@@ -29,9 +29,10 @@ test('a file that flisk-sh/gel renews does not change the fingerprint, any other
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('there is no stylesheet and no page of HTML except the empty index.html and the one typeface file of the kit', () => {
-  const files = ['src', 'kit', 'worker', 'public'].flatMap((d) => readdirSync(d, { recursive: true }).map((f) => `${d}/${f}`));
-  expect(files.filter((f) => /\.(css|scss|less|html?)$/.test(f))).toEqual(['kit/flisk-sans.css']);
+test('there is no stylesheet and no page of HTML except the empty index.html and what the kit brings', () => {
+  // The stylesheets of kit/ are the template's to allow: its own test lists them.
+  const files = ['src', 'worker', 'public'].flatMap((d) => readdirSync(d, { recursive: true }).map((f) => `${d}/${f}`));
+  expect(files.filter((f) => /\.(css|scss|less|html?)$/.test(f))).toEqual([]);
 });
 
 test('the typeface is Flisk Sans: the stylesheet is linked, the policy allows it, the theme own font is gone', () => {
