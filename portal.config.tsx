@@ -1,10 +1,27 @@
 // Flisk Trends: its name, its menu and its screens.
 import { lazy } from 'react';
 import { ArrowTrendingUpIcon, CodeBracketIcon, DocumentTextIcon, FilmIcon, FireIcon, SparklesIcon, TrophyIcon, AcademicCapIcon, MapIcon, PuzzlePieceIcon, QuestionMarkCircleIcon, ShieldCheckIcon, WrenchIcon } from '@heroicons/react/24/outline';
-import { definePortal } from './kit/config.ts';
+import { definePortal, type MenuSection } from './kit/config.ts';
 import { useLive } from './src/find.ts';
 
 const MapScreen = lazy(() => import('./src/pages/Map.tsx'));
+
+export const ROWS: MenuSection[] = [
+  { title: 'Trends', isTitleHidden: true, items: [
+    { label: 'Explore', to: '/', icon: MapIcon, picture: 'maps' },
+    { label: 'The race', to: '/race', icon: TrophyIcon, picture: 'grow' },
+    { label: 'Trending now', to: '/now', icon: FireIcon, picture: 'trends' },
+    { label: 'What is new', to: '/new', icon: SparklesIcon, picture: 'studio' },
+    { label: 'Compare', to: '/time', icon: ArrowTrendingUpIcon, picture: 'cilytics' },
+    { label: 'How we count', to: '/how', icon: QuestionMarkCircleIcon, picture: 'library' },
+  ] },
+  { title: 'Start from', items: [
+    { label: 'Play', to: '/on/play', icon: PuzzlePieceIcon, picture: 'games' },
+    { label: 'Watch', to: '/on/watch', icon: FilmIcon, picture: 'videos' },
+    { label: 'Build', to: '/on/build', icon: WrenchIcon, picture: 'ranker' },
+    { label: 'Learn', to: '/on/learn', icon: AcademicCapIcon, picture: 'learn-ai' },
+  ] },
+];
 
 export default definePortal({
   name: 'Flisk Trends',
@@ -13,22 +30,8 @@ export default definePortal({
   icon: ArrowTrendingUpIcon,
   // Open to everybody, so no page asks the Worker who is there (docs/adr/0002).
   hasNoSignIn: true,
-  menu: [
-    { title: 'Trends', isTitleHidden: true, items: [
-      { label: 'Explore', to: '/', icon: MapIcon, picture: 'maps' },
-      { label: 'The race', to: '/race', icon: TrophyIcon, picture: 'grow' },
-      { label: 'Trending now', to: '/now', icon: FireIcon, picture: 'trends' },
-      { label: 'What is new', to: '/new', icon: SparklesIcon, picture: 'studio' },
-      { label: 'Compare', to: '/time', icon: ArrowTrendingUpIcon, picture: 'cilytics' },
-      { label: 'How we count', to: '/how', icon: QuestionMarkCircleIcon, picture: 'library' },
-    ] },
-    { title: 'Start from', items: [
-      { label: 'Play', to: '/on/play', icon: PuzzlePieceIcon, picture: 'games' },
-      { label: 'Watch', to: '/on/watch', icon: FilmIcon, picture: 'videos' },
-      { label: 'Build', to: '/on/build', icon: WrenchIcon, picture: 'ranker' },
-      { label: 'Learn', to: '/on/learn', icon: AcademicCapIcon, picture: 'learn-ai' },
-    ] },
-  ],
+  // The rows come from useLive, so that each can say its answer.
+  menu: [],
   screens: [
     { path: '/', title: 'Explore', page: MapScreen, words: ['home', 'map', 'search', 'topics', 'mind map'] },
     { path: '/on/:id', title: 'The map', page: MapScreen },
@@ -44,5 +47,5 @@ export default definePortal({
     { label: 'Privacy', href: 'https://flisk.si/privacy/', icon: ShieldCheckIcon },
     { label: 'Terms', href: 'https://flisk.si/terms/', icon: DocumentTextIcon },
   ],
-  useLive,
+  useLive: () => useLive(ROWS),
 });
