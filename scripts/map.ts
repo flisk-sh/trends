@@ -15,7 +15,7 @@ export interface MapFile { made: string; nodes: Record<string, Node>; links: [st
 
 export interface Kinds { label: string; kinds: Record<string, string> }
 export interface GameKinds { kinds: Record<string, Kinds>; about: Record<string, string>; play: Record<string, string> }
-export interface Game { id: string; title: string; description: string; kind: string; about?: string[]; play?: string[]; madeWith?: string; added?: string }
+export interface Game { id: string; title: string; description: string; kind: string; about?: string[]; play?: string[]; madeWith?: string; added?: string; url?: string }
 /** `labels` are ids such as "space/moon". `isPick`: chosen by us, so Analytics may count it. */
 export interface Film { id: string; title: string; channel: string; minutes: number; labels: string[]; words: string; address: string; isPick: boolean; day?: string }
 export interface Tool { repo: string; kind?: string }
