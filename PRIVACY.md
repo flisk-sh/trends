@@ -22,6 +22,10 @@ Flisk Analytics counts a visit to this site like a visit to any Flisk site. The 
 
 There is no sign-in here.
 
+## When a page breaks
+
+If a script of a page of this site fails in your browser, it tells trends.flisk.si, which writes a row to traces.flisk.si: the type of the error, a fixed sentence about its kind, the script and line, and the first part of the page's path. It never holds words of the error message, your name or IP address or anything you typed, and it is deleted after 14 days.
+
 ## In your browser
 
 | Name | What it holds |
@@ -39,4 +43,4 @@ The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its
 
 Open an issue at https://github.com/flisk-sh/trends/issues. An issue is public.
 
-Last changed: 2026-12-26
+Last changed: 2026-12-28

@@ -13,8 +13,8 @@ command = "bun scripts/collect.ts && bun run build"
 [assets]
 directory = "dist"
 not_found_handling = "single-page-application"
-# Nobody signs in here, so only the health check runs the Worker. A page view, also of a robot, costs no request.
-run_worker_first = ["/healthz"]
+# Nobody signs in here, so only the health check and the report of a broken page run the Worker. A page view costs no request.
+run_worker_first = ["/healthz", "/api/trace"]
 
 [vars]
 PUBLIC_ORIGIN = "https://trends.flisk.si"

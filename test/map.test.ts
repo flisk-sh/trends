@@ -141,9 +141,9 @@ test('the sitemap has every page that robots may read, and no point of the map',
   expect(readFileSync('public/robots.txt', 'utf8')).toContain('Disallow: /on/');
 });
 
-test('a page view costs no Worker request: nobody signs in, and only the health check runs the Worker', () => {
+test('a page view costs no Worker request: nobody signs in, and only the health check and a broken page\'s report run the Worker', () => {
   expect(portal.hasNoSignIn).toBe(true);
-  expect(readFileSync('wrangler.toml', 'utf8')).toContain('run_worker_first = ["/healthz"]');
+  expect(readFileSync('wrangler.toml', 'utf8')).toContain('run_worker_first = ["/healthz", "/api/trace"]');
   expect(readFileSync('PRIVACY.md', 'utf8')).not.toContain('__Host-');
 });
 
