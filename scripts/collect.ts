@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compareShelf, learnShelf, onlyNames, ownShelf, readLaunches, toolId, toolShelves, votoShelf, websiteShelf, type App, type Listed, type Lesson, type Server, type Listing, type Site, type Tab } from './shelves.ts';
 import { tables } from '../src/rise.ts';
+import { allowed, readRules } from './gate.ts';
 import { readLines, readStars } from './stars.ts';
 import { buildMap, readFeed, remember, weekOf, type Film, type Game, type GameKinds, type Tool } from './map.ts';
 
@@ -74,6 +75,9 @@ const [launchesBefore, boards, voto, servers, apps, lines, linesBefore, games, g
   maybe(`${LIVE}/data/history.json`),
 ]);
 
+// Ranker leaves out what is blocked by itself. These lists are read from the files, where a blocked one still is.
+const rules = await readRules();
+
 const film = (v: Pick, address: string, isPick: boolean, text?: string): Film => ({
   id: v.id, title: v.title, channel: v.channel, minutes: Math.max(1, Math.round(v.duration / 60)), address, isPick, words: v.topics, day: v.published,
   labels: subjects.subjectsOf({ title: v.title, text, topics: v.topics, own: isPick }),
@@ -87,7 +91,7 @@ const launches = readLaunches(launchesBefore, boards, today);
 const own = ownShelf(apps, servers);
 const known = onlyNames([...own.items.map((i): [string, string] => [i.title, i.id]), ...tools.filter((t) => !t.repo.startsWith('site/')).map((t): [string, string] => [t.repo.split('/')[1] ?? '', toolId(t.repo)])]);
 const people = readFeed(feed ?? before);
-const { map, series, left } = buildMap({ games, gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel, shelves: [own, votoShelf(launches, voto.CATALOG, known), ...toolShelves(listings), compareShelf(tabs, names, listings), websiteShelf(sites), learnShelf(lessons.courses, ai.filter((p) => p.course === 'ai'), lessons.paths)] }, people, new Date());
+const { map, series, left } = buildMap({ games: allowed(games, rules), gameKinds, films, filmLabel: subjects.subjectLabel, tools, toolLabel: kinds.kindLabel, shelves: [own, votoShelf(launches, allowed(voto.CATALOG, rules), known), ...toolShelves(allowed(listings, rules)), compareShelf(tabs, names, listings), websiteShelf(allowed(sites, rules)), learnShelf(lessons.courses, ai.filter((p) => p.course === 'ai'), lessons.paths)] }, people, new Date());
 mkdirSync('public/data', { recursive: true });
 const write = (name: string, data: unknown) => writeFileSync(`public/data/${name}.json`, JSON.stringify(data));
 write('people', people);
