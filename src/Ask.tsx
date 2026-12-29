@@ -40,11 +40,11 @@ export function When() {
 }
 
 /** `hasTime`: there are numbers on the page that change with it. A choice that changes nothing would only confuse. */
-export function Ask({ graph, hasTime }: { graph: Graph; hasTime: boolean }) {
+export function Ask({ graph, hasTime, hasAutoFocus }: { graph: Graph; hasTime: boolean; hasAutoFocus?: boolean }) {
   const isPhone = useMediaQuery('(max-width: 767px)');
   const source = useMemo(() => ({ search: (words: string) => found(graph, words), bootstrap: () => [] }), [graph]);
   const field = (
-    <Typeahead label="Search" isLabelHidden placeholder={isPhone ? 'Search a tool or a topic' : 'Search a topic, a tool or an MCP server'} startIcon={MagnifyingGlassIcon} size="lg" width={isPhone ? '100%' : 520} maxMenuItems={12}
+    <Typeahead label="Search" isLabelHidden hasAutoFocus={hasAutoFocus} placeholder={isPhone ? 'Search a tool or a topic' : 'Search a topic, a tool or an MCP server'} startIcon={MagnifyingGlassIcon} size="lg" width={isPhone ? '100%' : 520} maxMenuItems={12}
       searchSource={source} value={null} onChange={(item) => { if (item) go(addressOf(item.id)); }} renderItem={(item) => <Found item={item} />} emptySearchText="Nothing with this name. Try one word, such as MCP, Puzzle or Space." />
   );
   if (isPhone) return <VStack gap={3}>{field}{hasTime && <When />}</VStack>;
