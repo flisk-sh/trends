@@ -107,7 +107,7 @@ export default function MapScreen({ params }: { params: Params }) {
   }
   return (
     <Page title={id === 'home' ? 'What are people into?' : here.t} about={about} isFilled
-      trail={trail} bar={<Ask graph={graph} hasTime={top.length > 0} />}
+      trail={trail} bar={<Ask graph={graph} hasTime={top.length > 0} hasAutoFocus={id === 'home'} />}
       actions={<>
         {!isShown && <Button label="Show as a list" icon={<Icon icon={ListBulletIcon} size="sm" />} onClick={() => setIsOpen(true)} />}
         {!thing && !ROOTS.has(id) && here.w !== 'build' && <Button label="Compare" icon={<Icon icon={ChartBarIcon} size="sm" />} href={id === 'home' ? '/time' : `/time?of=people&topics=${id}`} />}
