@@ -3,7 +3,7 @@
 import type { Plugin } from 'vite';
 
 /** The pages with a fixed address: each gets its own canonical link. test/pages.test.ts keeps the list equal to portal.config.tsx. */
-export const PAGES = ['/race', '/now', '/new', '/time', '/how'];
+export const PAGES = ['/race', '/now', '/latest', '/time', '/how'];
 /** The first part of the addresses that end in a name, such as /on/:id. public/_redirects answers them with this file. */
 export const NAMED = ['/on'];
 
