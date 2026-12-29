@@ -16,7 +16,7 @@ export function signalsOf({ graph, stars }: Data): Record<string, Signal | undef
   return {
     '/race': leader ? { text: leader, tone: 'quiet' } : undefined,
     '/now': top ? { text: `+${short(top.week)} stars`, tone: 'good' } : undefined,
-    '/new': fresh ? { text: `${fresh} this month`, tone: 'good' } : undefined,
+    '/latest': fresh ? { text: `${fresh} this month`, tone: 'good' } : undefined,
     '/on/play': things('play'), '/on/watch': things('watch'), '/on/build': things('build'), '/on/learn': things('learn'),
   };
 }

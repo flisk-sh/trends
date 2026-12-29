@@ -6,4 +6,6 @@
 /about/ https://flisk.si/about/ 301
 /contact https://flisk.si/contact/ 301
 /contact/ https://flisk.si/contact/ 301
+/new /latest 301
+/new/ /latest 301
 /on/* /on 200

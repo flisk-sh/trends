@@ -20,6 +20,6 @@ test('the race says who leads', () => {
 
 test('every row leads to a screen, and keeps its picture next to its answer', () => {
   for (const to of menuPaths(ROWS)) expect([to, Boolean(findScreen(portal.screens, to))]).toEqual([to, true]);
-  const row = withSignals(ROWS, { '/new': { text: '3 this month' } }).flatMap((s) => s.items).find((i) => i.to === '/new');
+  const row = withSignals(ROWS, { '/latest': { text: '3 this month' } }).flatMap((s) => s.items).find((i) => i.to === '/latest');
   expect(row).toMatchObject({ picture: 'studio', signal: { text: '3 this month' } });
 });
