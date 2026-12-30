@@ -1,5 +1,5 @@
 // The two questions of every screen, always in view: what do you look for, and over which time.
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { HStack, StackItem, VStack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -7,6 +7,7 @@ import { Typeahead, type SearchableItem } from '@astryxdesign/core/Typeahead';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { go, useRoute } from '../kit/router.ts';
+import { Mic } from './Mic.tsx';
 import { isPeriod, short, WHEN, type Period } from './rise.ts';
 import { seek } from './seek.ts';
 import { addressOf, isThing, wordFor, type Graph } from './way.ts';
@@ -43,9 +44,16 @@ export function When() {
 export function Ask({ graph, hasTime, hasAutoFocus }: { graph: Graph; hasTime: boolean; hasAutoFocus?: boolean }) {
   const isPhone = useMediaQuery('(max-width: 767px)');
   const source = useMemo(() => ({ search: (words: string) => found(graph, words), bootstrap: () => [] }), [graph]);
+  const around = useRef<HTMLDivElement>(null);
   const field = (
-    <Typeahead label="Search" isLabelHidden hasAutoFocus={hasAutoFocus} placeholder={isPhone ? 'Search a tool or a topic' : 'Search a topic, a tool or an MCP server'} startIcon={MagnifyingGlassIcon} size="lg" width={isPhone ? '100%' : 520} maxMenuItems={12}
-      searchSource={source} value={null} onChange={(item) => { if (item) go(addressOf(item.id)); }} renderItem={(item) => <Found item={item} />} emptySearchText="Nothing with this name. Try one word, such as MCP, Puzzle or Space." />
+    <VStack>
+    <VStack id="voice-say" />
+    <HStack ref={around} gap={1} vAlign="center" maxWidth={568}>
+    <StackItem size="fill"><Typeahead label="Search" isLabelHidden hasAutoFocus={hasAutoFocus} placeholder={isPhone ? 'Search a tool or a topic' : 'Search a topic, a tool or an MCP server'} startIcon={MagnifyingGlassIcon} size="lg" width="100%" maxMenuItems={12}
+      searchSource={source} value={null} onChange={(item) => { if (item) go(addressOf(item.id)); }} renderItem={(item) => <Found item={item} />} emptySearchText="Nothing with this name. Try one word, such as MCP, Puzzle or Space." /></StackItem>
+    <Mic around={around} />
+    </HStack>
+    </VStack>
   );
   if (isPhone) return <VStack gap={3}>{field}{hasTime && <When />}</VStack>;
   return <HStack gap={3} vAlign="center"><StackItem size="fill">{field}</StackItem>{hasTime && <When />}</HStack>;
