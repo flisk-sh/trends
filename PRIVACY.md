@@ -22,6 +22,10 @@ Flisk Analytics counts a visit to this site like a visit to any Flisk site. The 
 
 There is no sign-in here.
 
+## The microphone
+
+Press the microphone next to the search box and talk, and your words are typed into the box. A small frame of inference.flisk.si listens, only after you press it. It writes the words in your browser where it can, and then your voice stays on your device; the mic says so. Where it cannot, or while the model still loads, the sound goes to Flisk, which writes it down and does not keep it. Trends never gets the sound.
+
 ## When a page breaks
 
 If a script of a page of this site fails in your browser, it tells trends.flisk.si, which writes a row to traces.flisk.si: the type of the error, a fixed sentence about its kind, the script and line, and the first part of the page's path. It never holds words of the error message, your name or IP address or anything you typed, and it is deleted after 14 days.
@@ -43,4 +47,4 @@ The typeface, Flisk Sans, loads from GitHub (raw.githubusercontent.com, with its
 
 Open an issue at https://github.com/flisk-sh/trends/issues. An issue is public.
 
-Last changed: 2026-12-28
+Last changed: 2026-12-30
